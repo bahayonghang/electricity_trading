@@ -1,0 +1,130 @@
+[
+  {
+    "id": "00-evidence-boundaries",
+    "section": "主线",
+    "title": "证据边界：事实、合成与待核对",
+    "summary": "明确本网站中每一张账单、政策条款、公开观测价与概念插画的证据身份与结论上限。",
+    "file": "00-evidence-boundaries.md",
+    "chapter": "answers-sources"
+  },
+  {
+    "id": "00-jianghuai-case",
+    "section": "主线",
+    "title": "主案例设定：江淮水泥",
+    "summary": "全篇贯穿的虚构工厂与代理售电公司模型，统一烧成刚性负荷与粉磨柔性边界。",
+    "file": "00-jianghuai-case.md",
+    "chapter": "market-roles"
+  },
+  {
+    "id": "01-anhui-rules",
+    "section": "规则与电价",
+    "title": "安徽规则核对与程序化映射",
+    "summary": "如何把皖能源电力〔2026〕52 号等规则拆成数量约束、时间粒度与结算计算规则。",
+    "file": "01-anhui-rules.md",
+    "chapter": "market-roles"
+  },
+  {
+    "id": "01-market-roles",
+    "section": "规则与电价",
+    "title": "市场角色与一/二级用户边界",
+    "summary": "明确发电、用户、售电、市场运营、储能/VPP 及辅助决策系统的职责边界。",
+    "file": "01-market-roles.md",
+    "chapter": "market-roles"
+  },
+  {
+    "id": "02-unit-and-sced",
+    "section": "规则与电价",
+    "title": "单位换算、SCUC/SCED 与拥塞价差",
+    "summary": "掌握功率与电量的 15 分钟换算，区分优化目标值、结算收入与边际阴影价格。",
+    "file": "02-unit-and-sced.md",
+    "chapter": "nodal-pricing"
+  },
+  {
+    "id": "03-settlement-equiv",
+    "section": "规则与电价",
+    "title": "三段结算等式与 NYISO 时区校验",
+    "summary": "推导批发侧教学结算式与差价合同等价变形，说明复核公开市场数据时的关键检查项。",
+    "file": "03-settlement-equiv.md",
+    "chapter": "settlement-bill"
+  },
+  {
+    "id": "04-asof-join",
+    "section": "数据与预测",
+    "title": "三时钟数据合同与 as-of join",
+    "summary": "区分 valid_at、published_at 与 available_at，避免在历史回放中错选尚未入库的新版本。",
+    "file": "04-asof-join.md",
+    "chapter": "asof-cutoff"
+  },
+  {
+    "id": "04-leakage-metamorphic",
+    "section": "数据与预测",
+    "title": "从 f-CaO 迁移的变形防泄漏测试",
+    "summary": "将软测量化验延迟经验转为自动化不变性断言，并区分可见性测试与变量敏感性测试。",
+    "file": "04-leakage-metamorphic.md",
+    "chapter": "asof-cutoff"
+  },
+  {
+    "id": "05-tsfm-chronos",
+    "section": "数据与预测",
+    "title": "Chronos-2、TimesFM 与 Patch 输入模板",
+    "summary": "理解时序基础模型的多变量组注意力、零/少样本边界、张量维度及缩放还原要求。",
+    "file": "05-tsfm-chronos.md",
+    "chapter": "tsfm-benchmark"
+  },
+  {
+    "id": "05-fair-benchmark",
+    "section": "数据与预测",
+    "title": "公平基准与论文假设拆解",
+    "summary": "按四对照组设计可证伪的预测实验，区分天气预报噪声与公共数据预训练重叠风险。",
+    "file": "05-fair-benchmark.md",
+    "chapter": "tsfm-benchmark"
+  },
+  {
+    "id": "06-joint-scenarios",
+    "section": "数据与预测",
+    "title": "从边际分位数到联合情景轨迹",
+    "summary": "用 Pinball、覆盖宽度、G/J 案例与 155.375 元协方差量化值，说明联合依赖为何决定策略价值。",
+    "file": "06-joint-scenarios.md",
+    "chapter": "quantiles-risk"
+  },
+  {
+    "id": "07-cvar-sp",
+    "section": "策略与上线",
+    "title": "CVaR 线性化、非预见性与切换点",
+    "summary": "拆解均值—坏尾随机购电模型、分数权重截断算法及风险偏好 λ 的决策切换边界。",
+    "file": "07-cvar-sp.md",
+    "chapter": "decision-opt"
+  },
+  {
+    "id": "07-mill-storage-vpp",
+    "section": "策略与上线",
+    "title": "粉磨 MILP、储能效率与 VPP 基线",
+    "summary": "把工业柔性约束写死在优化前：库容上下限、启停费、最小开机时长、往返损耗与连续履约。",
+    "file": "07-mill-storage-vpp.md",
+    "chapter": "decision-opt"
+  },
+  {
+    "id": "08-drift-triage",
+    "section": "策略与上线",
+    "title": "漂移分诊与三层持续更新",
+    "summary": "区分数据故障、规则切换、尾部漂移与负迁移，建立可回滚的三层更新策略与人工边界。",
+    "file": "08-drift-triage.md",
+    "chapter": "drift-ops"
+  },
+  {
+    "id": "09-audit-schema",
+    "section": "策略与上线",
+    "title": "五表审计追踪与 A/B/C/D 归因",
+    "summary": "设计从决策请求到实际账单的可复跑 Schema，以及单变量归因对照实验矩阵。",
+    "file": "09-audit-schema.md",
+    "chapter": "audit-replay"
+  },
+  {
+    "id": "09-repo-reuse",
+    "section": "策略与上线",
+    "title": "联动 Power Trading Atlas 与 IndustryTSLib",
+    "summary": "如何分工复用已有电力课表与时序库，以及按阶段接入合成、公开和脱敏数据的顺序。",
+    "file": "09-repo-reuse.md",
+    "chapter": "audit-replay"
+  }
+]
