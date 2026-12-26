@@ -1,20 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { renderCourseNavigation, renderSiblingTopics, clusterFor } from "../src/navigation";
+import { chapters } from "../src/content";
+import { renderCourseNavigation, renderStageProgress } from "../src/navigation";
 import { renderGuide, selectModule, checkGuide } from "../src/guide-view";
 import { marketDataGuides } from "../src/guides/marketData";
 
-test("lessonClusters merge paired topics and keep sibling switcher complete", () => {
+test("unmerged 14-chapter navigation exposes every chapter directly and highlights stage progress", () => {
   const nav = renderCourseNavigation("settlement-bill");
-  assert.match(nav, /data-course-entry="pricing-bill"/);
-  assert.match(nav, /正在读 · 一笔电费账单是怎么算出来的/);
-  assert.equal(clusterFor("settlement-bill")?.id, "pricing-bill");
+  for (const ch of chapters) {
+    assert.match(nav, new RegExp(`data-course-entry="${ch.id}"`), `missing sidebar entry for ${ch.id}`);
+  }
+  assert.match(nav, /data-course-entry="settlement-bill"[^>]*aria-current="page"/);
 
-  const switcher = renderSiblingTopics("settlement-bill");
-  assert.match(switcher, /href="#\/chapter\/nodal-pricing"/);
-  assert.match(switcher, /href="#\/chapter\/settlement-bill"/);
-  assert.match(switcher, /aria-current="page"/);
+  const stageBar = renderStageProgress("settlement-bill");
+  assert.match(stageBar, /href="#\/chapter\/market-roles"/);
+  assert.match(stageBar, /href="#\/chapter\/nodal-pricing"/);
+  assert.match(stageBar, /href="#\/chapter\/mid-long-term"/);
+  assert.match(stageBar, /href="#\/chapter\/settlement-bill"[^>]*aria-current="page"/);
 });
 
 test("chapter guide module tabs switch visibility and checkpoint gives grounded feedback", () => {
@@ -31,7 +34,9 @@ test("chapter guide module tabs switch visibility and checkpoint gives grounded 
     assert.equal(dom.window.document.getElementById("module-panel-2")!.hasAttribute("hidden"), false);
     assert.equal(dom.window.document.getElementById("module-panel-0")!.getAttribute("hidden"), "until-found");
 
-    const rightRadio = dom.window.document.querySelector<HTMLInputElement>('input[name="checkpoint"][value="1"]')!;
+    const rightRadio = dom.window.document.querySelector<HTMLInputElement>(
+      `input[name="checkpoint"][value="${g.checkpoint.correctIndex}"]`,
+    )!;
     rightRadio.checked = true;
     checkGuide(g);
     const fb = dom.window.document.querySelector(".checkpoint-feedback")!;

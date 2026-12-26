@@ -5,7 +5,9 @@ import { renderLab, mountLab, disposeLabs, labKinds } from "../src/lab-view";
 import { renderLabCatalog, renderFigureGallery, mountCatalogs } from "../src/catalogs";
 
 function withDom(html: string, fn: (dom: JSDOM) => void): void {
-  const dom = new JSDOM(`<!doctype html><html><body>${html}</body></html>`, { url: "http://127.0.0.1/" });
+  const dom = new JSDOM(`<!doctype html><html><body>${html}</body></html>`, {
+    url: "http://127.0.0.1/",
+  });
   const prevWindow = globalThis.window;
   const prevDocument = globalThis.document;
   const prevElement = globalThis.Element;
@@ -42,8 +44,8 @@ function withDom(html: string, fn: (dom: JSDOM) => void): void {
   }
 }
 
-test("all 8 labs render defaults, switch all 24 presets, and clear output on invalid input", () => {
-  assert.equal(labKinds.length, 8);
+test("all 10 labs render defaults, switch all 30 presets, render KaTeX formulas, and clear output on invalid input", () => {
+  assert.equal(labKinds.length, 10);
   for (const lab of labKinds) {
     withDom(renderLab(lab.id), (dom) => {
       mountLab(lab.id);
@@ -52,6 +54,7 @@ test("all 8 labs render defaults, switch all 24 presets, and clear output on inv
       const exportBtn = host.querySelector<HTMLButtonElement>("[data-export]")!;
       const errorBox = host.querySelector<HTMLElement>(".pt-lab-error")!;
       assert.ok(resultBox.textContent!.trim().length > 10, `${lab.id} default result empty`);
+      assert.ok(host.querySelector(".katex"), `${lab.id} must render KaTeX formula`);
       assert.equal(exportBtn.disabled, false);
 
       const presetButtons = host.querySelectorAll<HTMLButtonElement>("[data-preset]");
@@ -87,22 +90,22 @@ test("mill interactive SVG slot click toggles schedule and recomputes cost", () 
   });
 });
 
-test("catalogs filter by category, kind and search query with reset support", () => {
+test("catalogs filter 10 labs and 23 figures by category, kind and search query with reset support", () => {
   withDom(renderLabCatalog(labKinds) + renderFigureGallery(), (dom) => {
     mountCatalogs(dom.window.document.body);
     const labCat = dom.window.document.querySelector<HTMLElement>('[data-catalog="labs"]')!;
     const labInput = labCat.querySelector<HTMLInputElement>("[data-catalog-query]")!;
     labInput.value = "CVaR";
     labInput.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
-    assert.match(labCat.querySelector("[data-catalog-count]")!.textContent!, /显示 1 \/ 8/);
+    assert.match(labCat.querySelector("[data-catalog-count]")!.textContent!, /显示 1 \/ 10/);
 
     const figCat = dom.window.document.querySelector<HTMLElement>('[data-catalog="figures"]')!;
     const kindSelect = figCat.querySelector<HTMLSelectElement>("[data-catalog-kind]")!;
     kindSelect.value = "教学结构图";
     kindSelect.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
-    assert.match(figCat.querySelector("[data-catalog-count]")!.textContent!, /显示 8 \/ 13/);
+    assert.match(figCat.querySelector("[data-catalog-count]")!.textContent!, /显示 14 \/ 23/);
 
     figCat.querySelector<HTMLButtonElement>("[data-catalog-reset]")!.click();
-    assert.match(figCat.querySelector("[data-catalog-count]")!.textContent!, /显示 13 \/ 13/);
+    assert.match(figCat.querySelector("[data-catalog-count]")!.textContent!, /显示 23 \/ 23/);
   });
 });

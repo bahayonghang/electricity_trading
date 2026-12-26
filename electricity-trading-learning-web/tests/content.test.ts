@@ -2,8 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { chapters, chapterGroups, glossary, primarySources } from "../src/content";
-import { foundationText } from "../src/foundations";
+import {
+  chapters,
+  chapterGroups,
+  LEGACY_CHAPTER_ALIASES,
+  glossary,
+  primarySources,
+} from "../src/content";
 import { marketDataGuides } from "../src/guides/marketData";
 import { strategyOpsGuides } from "../src/guides/strategyOps";
 import { diagrams } from "../src/guide-visuals";
@@ -12,22 +17,47 @@ import katex from "katex";
 
 const rootUrl = new URL("../", import.meta.url);
 
-test("chapters, groups and foundations cover all 12 units with no orphans", () => {
-  assert.equal(chapters.length, 12);
+test("chapters, 5 stages, legacy aliases, 52 glossary items and 5 guides are complete", () => {
+  assert.equal(chapters.length, 14);
+  assert.equal(chapterGroups.length, 5);
   const groupedIds = chapterGroups.flatMap((g) => g.ids);
   assert.deepEqual(new Set(groupedIds), new Set(chapters.map((c) => c.id)));
   assert.equal(groupedIds.length, chapters.length);
-  for (const ch of chapters) {
-    assert.ok(foundationText[ch.id]?.trim().length > 80, `missing foundation text for ${ch.id}`);
+
+  const chapterIdSet = new Set(chapters.map((c) => c.id));
+  for (const target of Object.values(LEGACY_CHAPTER_ALIASES)) {
+    assert.ok(chapterIdSet.has(target), `legacy alias points to unknown chapter ${target}`);
   }
-  assert.equal(glossary.length, 48);
+
+  for (const ch of chapters) {
+    const mdPath = fileURLToPath(new URL(`public/chapters/${ch.file}`, rootUrl));
+    assert.ok(existsSync(mdPath), `missing chapter markdown file ${ch.file}`);
+    if (ch.heroImage) {
+      const relImg = ch.heroImage.src.replace(/^\.\//, "public/");
+      assert.ok(existsSync(fileURLToPath(new URL(relImg, rootUrl))), `missing hero image ${relImg}`);
+    }
+  }
+
+  assert.ok(glossary.length >= 52, `expected >= 52 glossary items, got ${glossary.length}`);
+  for (const item of glossary) {
+    if (item.mathSymbol) {
+      const html = katex.renderToString(item.mathSymbol, { throwOnError: true, strict: "ignore" });
+      assert.ok(html.length > 0);
+    }
+  }
   assert.equal(primarySources.length, 8);
-  assert.equal([...marketDataGuides, ...strategyOpsGuides].length, 4);
+  assert.equal([...marketDataGuides, ...strategyOpsGuides].length, 5);
 });
 
-test("all knowledge markdown files exist, have valid frontmatter and valid KaTeX math", () => {
+test("all 16 knowledge markdown files exist, have valid frontmatter and valid KaTeX math", () => {
   const manifestPath = fileURLToPath(new URL("public/knowledge/manifest.json", rootUrl));
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { id: string; file: string; title: string; summary: string; chapter: string }[];
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+    id: string;
+    file: string;
+    title: string;
+    summary: string;
+    chapter: string;
+  }[];
   assert.equal(manifest.length, 16);
   const chapterIds = new Set(chapters.map((c) => c.id));
   for (const item of manifest) {
@@ -38,27 +68,44 @@ test("all knowledge markdown files exist, have valid frontmatter and valid KaTeX
     assert.ok(existsSync(filePath), `missing file ${item.file}`);
     const raw = readFileSync(filePath, "utf8");
     for (const expr of extractMath(raw)) {
-      const html = katex.renderToString(expr.expression, { displayMode: expr.display, throwOnError: true, strict: "ignore" });
+      const html = katex.renderToString(expr.expression, {
+        displayMode: expr.display,
+        throwOnError: true,
+        strict: "ignore",
+      });
       assert.ok(html.length > 0);
     }
   }
 });
 
-test("all chapter foundation math expressions parse cleanly in KaTeX", () => {
-  for (const [id, text] of Object.entries(foundationText)) {
-    for (const expr of extractMath(text)) {
-      const rendered = katex.renderToString(expr.expression, { displayMode: expr.display, throwOnError: true, strict: "ignore" });
-      assert.ok(rendered.length > 0, `${id}: ${expr.expression}`);
+test("all 14 chapter markdown files render valid KaTeX math expressions", () => {
+  for (const ch of chapters) {
+    const raw = readFileSync(fileURLToPath(new URL(`public/chapters/${ch.file}`, rootUrl)), "utf8");
+    for (const expr of extractMath(raw)) {
+      const rendered = katex.renderToString(expr.expression, {
+        displayMode: expr.display,
+        throwOnError: true,
+        strict: "ignore",
+      });
+      assert.ok(rendered.length > 0, `${ch.id}: ${expr.expression}`);
     }
   }
 });
 
-test("gallery diagram catalog has 13 entries and zero broken SVG tags", () => {
-  assert.equal(diagrams.length, 13);
+test("gallery diagram catalog has 23 entries (9 webp + 14 deterministic SVGs) with valid assets", () => {
+  assert.equal(diagrams.length, 23);
+  const raster = diagrams.filter((d) => Boolean(d.imageSrc));
+  const vector = diagrams.filter((d) => Boolean(d.svg));
+  assert.equal(raster.length, 9);
+  assert.equal(vector.length, 14);
   for (const d of diagrams) {
     assert.ok(Boolean(d.imageSrc) !== Boolean(d.svg), `${d.id} must have either imageSrc or svg`);
     if (d.svg) {
       assert.match(d.svg, /^<svg[\s\S]*<\/svg>$/);
+    }
+    if (d.imageSrc) {
+      const diskPath = fileURLToPath(new URL(d.imageSrc.replace(/^\.\//, "public/"), rootUrl));
+      assert.ok(existsSync(diskPath), `missing raster diagram ${d.imageSrc}`);
     }
   }
 });
