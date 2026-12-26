@@ -2,72 +2,72 @@
   {
     "id": "00-evidence-boundaries",
     "section": "主线",
-    "title": "证据边界：事实、合成与待核对",
-    "summary": "明确本网站中每一张账单、政策条款、公开观测价与概念插画的证据身份与结论上限。",
+    "title": "证据边界怎么守：哪些数字能信，哪些只能用来练手",
+    "summary": "用五类证据徽章分清政策正式稿、公开观测电价、教学合成账单、示意图和内部制度，附 2026 年底规则窗口期核查实录、论文防忽悠体检表与工程门禁。",
     "file": "00-evidence-boundaries.md",
     "chapter": "answers-sources"
   },
   {
     "id": "00-jianghuai-case",
     "section": "主线",
-    "title": "主案例设定：江淮水泥",
-    "summary": "全篇贯穿的虚构工厂与代理售电公司模型，统一烧成刚性负荷与粉磨柔性边界。",
+    "title": "主案例参数总卡：江淮水泥与它的代理售电公司",
+    "summary": "一站备齐贯穿全站的虚构水泥厂参数：身份与电压等级、两区出清、中长期分解、四小时三段账单、CVaR 三情景、粉磨排产、储能效率、110 kV 月账单与零售套餐。",
     "file": "00-jianghuai-case.md",
     "chapter": "market-roles"
   },
   {
     "id": "01-anhui-rules",
     "section": "规则与电价",
-    "title": "安徽规则核对与程序化映射",
-    "summary": "如何把皖能源电力〔2026〕52 号等规则拆成数量约束、时间粒度与结算计算规则。",
+    "title": "安徽 2027 交易规则精读：52 号文逐页拆解、三指南与代码映射",
+    "summary": "按正式 PDF 页脚页码逐页核对皖能源电力〔2026〕52 号全部关键数字，讲透 12-21 三指南、6.3/6.4 版二级限价、月度结算时间表与规则代码化方法。",
     "file": "01-anhui-rules.md",
     "chapter": "market-roles"
   },
   {
     "id": "01-market-roles",
     "section": "规则与电价",
-    "title": "市场角色与一/二级用户边界",
-    "summary": "明确发电、用户、售电、市场运营、储能/VPP 及辅助决策系统的职责边界。",
+    "title": "谁在电力市场里干什么：一/二级用户、售电公司与三类机构边界",
+    "summary": "用买菜与菜市场类比讲清发电、电网、交易中心、调度、售电、一二级用户和 VPP 的职责，拆解 1.5 倍代理购电惩罚算例与零售风险传导。",
     "file": "01-market-roles.md",
     "chapter": "market-roles"
   },
   {
     "id": "02-unit-and-sced",
     "section": "规则与电价",
-    "title": "单位换算、SCUC/SCED 与拥塞价差",
-    "summary": "掌握功率与电量的 15 分钟换算，区分优化目标值、结算收入与边际阴影价格。",
+    "title": "单位换算、SCUC/SCED 对偶推导与输电拥塞影子价格",
+    "summary": "从 5 分钟/15 分钟/小时量纲微积分出发，完整推导两节点与三节点环网 DC-OPF 的拉格朗日对偶问题、PTDF 阻塞分量、SCUC 整数补偿与 SciPy 验算代码。",
     "file": "02-unit-and-sced.md",
     "chapter": "nodal-pricing"
   },
   {
     "id": "03-settlement-equiv",
     "section": "规则与电价",
-    "title": "三段结算等式与 NYISO 时区校验",
-    "summary": "推导批发侧教学结算式与差价合同等价变形，说明复核公开市场数据时的关键检查项。",
+    "title": "三段式结算恒等变形、位置差值调整与 NYISO 夏令时对齐",
+    "summary": "严格证明批发三段式与差价合约等价的充要条件，推演跨参考点位置差值调整、24 时段解耦结算月度调平算例及 NYISO 23/25 小时日切时区处理。",
     "file": "03-settlement-equiv.md",
     "chapter": "settlement-bill"
   },
   {
     "id": "04-asof-join",
     "section": "数据与预测",
-    "title": "三时钟数据合同与 as-of join",
-    "summary": "区分 valid_at、published_at 与 available_at，避免在历史回放中错选尚未入库的新版本。",
+    "title": "四时钟双时态数据合同与 DuckDB / Polars as-of join 实战",
+    "summary": "用双时态数据库（Bitemporal Modeling）彻底理顺 valid_at、published_at、available_at 与 label_available_at，提供可直接复用的 DuckDB、Polars 与 Pandas 代码模板。",
     "file": "04-asof-join.md",
     "chapter": "asof-cutoff"
   },
   {
     "id": "04-leakage-metamorphic",
     "section": "数据与预测",
-    "title": "从 f-CaO 迁移的变形防泄漏测试",
-    "summary": "将软测量化验延迟经验转为自动化不变性断言，并区分可见性测试与变量敏感性测试。",
+    "title": "从水泥窑 f-CaO 软测量迁移的双向变形防泄漏测试体系",
+    "summary": "将工业过程离线化验纯滞后保护形式化为因果不变性算子，给出可拦截全局归一化、居中滤波、后向填充与发布时间错用的完整 Pytest 测试夹具。",
     "file": "04-leakage-metamorphic.md",
     "chapter": "asof-cutoff"
   },
   {
     "id": "05-tsfm-chronos",
     "section": "数据与预测",
-    "title": "Chronos-2、TimesFM 与 Patch 输入模板",
-    "summary": "理解时序基础模型的多变量组注意力、零/少样本边界、张量维度及缩放还原要求。",
+    "title": "Chronos-2、TimesFM 架构拆解：arcsinh 缩放、组注意力掩码与 Patch 契约",
+    "summary": "深入时序基础模型内部机制：拆解电价尖峰与负值下的 sinh 反变换、时间注意力与多变量组注意力掩码矩阵、13-Patch 滑窗对齐及微调防过拟合准则。",
     "file": "05-tsfm-chronos.md",
     "chapter": "tsfm-benchmark"
   },
@@ -75,7 +75,7 @@
     "id": "05-fair-benchmark",
     "section": "数据与预测",
     "title": "公平基准与论文假设拆解",
-    "summary": "按四对照组设计可证伪的预测实验，区分天气预报噪声与公共数据预训练重叠风险。",
+    "summary": "按四对照组设计可证伪的预测实验，拆解 2026 前沿电力预印本的单位口径、预训练重叠风险与气象加噪压力测试。",
     "file": "05-fair-benchmark.md",
     "chapter": "tsfm-benchmark"
   },
@@ -83,7 +83,7 @@
     "id": "06-joint-scenarios",
     "section": "数据与预测",
     "title": "从边际分位数到联合情景轨迹",
-    "summary": "用 Pinball、覆盖宽度、G/J 案例与 155.375 元协方差量化值，说明联合依赖为何决定策略价值。",
+    "summary": "推导非对称 Pinball 损失与离散 CRPS，用 G/J 双轨迹反例与 155.375 元双恒等式协方差证明联合依赖为何决定购电与储能成败。",
     "file": "06-joint-scenarios.md",
     "chapter": "quantiles-risk"
   },
@@ -91,23 +91,23 @@
     "id": "07-cvar-sp",
     "section": "策略与上线",
     "title": "CVaR 线性化、非预见性与切换点",
-    "summary": "拆解均值—坏尾随机购电模型、分数权重截断算法及风险偏好 λ 的决策切换边界。",
+    "summary": "从离散分数权重截断到 Rockafellar–Uryasev 线性规划推导，算清 α=0.95 共线跳变、α=0.80 双切换点与超额偏差回收护栏。",
     "file": "07-cvar-sp.md",
-    "chapter": "decision-opt"
+    "chapter": "cvar-procurement"
   },
   {
     "id": "07-mill-storage-vpp",
     "section": "策略与上线",
     "title": "粉磨 MILP、储能效率与 VPP 基线",
-    "summary": "把工业柔性约束写死在优化前：库容上下限、启停费、最小开机时长、往返损耗与连续履约。",
+    "summary": "把工业柔性物理约束写进混合整数线性规划：料仓状态方程、二元启动松弛、最小连续开机、往返效率损耗与 VPP 连续履约红线。",
     "file": "07-mill-storage-vpp.md",
-    "chapter": "decision-opt"
+    "chapter": "industrial-flex"
   },
   {
     "id": "08-drift-triage",
     "section": "策略与上线",
     "title": "漂移分诊与三层持续更新",
-    "summary": "区分数据故障、规则切换、尾部漂移与负迁移，建立可回滚的三层更新策略与人工边界。",
+    "summary": "区分采集故障、协变量偏移、概念漂移与规则换版，算准小样本二项检验与统一 PSI，落地三层可回滚更新与规则配置化。",
     "file": "08-drift-triage.md",
     "chapter": "drift-ops"
   },
@@ -115,15 +115,15 @@
     "id": "09-audit-schema",
     "section": "策略与上线",
     "title": "五表审计追踪与 A/B/C/D 归因",
-    "summary": "设计从决策请求到实际账单的可复跑 Schema，以及单变量归因对照实验矩阵。",
+    "summary": "设计从决策请求到财务账单的五表可复跑 SQL Schema，执行三数分离、A/B/C/D 单变量归因与五道上线一票否决门禁。",
     "file": "09-audit-schema.md",
     "chapter": "audit-replay"
   },
   {
     "id": "09-repo-reuse",
     "section": "策略与上线",
-    "title": "联动 Power Trading Atlas 与 IndustryTSLib",
-    "summary": "如何分工复用已有电力课表与时序库，以及按阶段接入合成、公开和脱敏数据的顺序。",
+    "title": "开源工具链分工与多阶段数据接入路线",
+    "summary": "建立 100% 公开可达的电力预测与优化开源工具链架构，并按“合成测规则→公开测时钟→脱敏测业务”三阶段安全接入数据。",
     "file": "09-repo-reuse.md",
     "chapter": "audit-replay"
   }
