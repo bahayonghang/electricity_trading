@@ -1,5 +1,5 @@
 # 在 electricity-trading-learning-web 目录执行 just dev；查看帮助执行 just help。
-# 需要 Node.js 24.15+（24 系列，推荐）、22.22.2+（22 系列）或 26+，以及 npm、just。
+# 需要 Node.js 24.15+（推荐）、22.22.2+ 或 26+，以及 npm、uv/python3、just。
 set windows-shell := ["cmd.exe", "/d", "/c"]
 
 [private]
@@ -13,13 +13,13 @@ help:
     printf '  用法: just <命令>\n\n'
     printf '    dev        一键启动开发服务（默认 http://127.0.0.1:5173/，端口不可用时自动切换）\n'
     printf '    setup      按 manifest、锁文件、平台与 Node 主版本检测/安装依赖\n'
-    printf '    test       数学、交互、内容与路由回归验证\n'
+    printf '    test       全套回归门禁（LP 对偶、WCAG 对比度、内容完整性、双层 Python 对账）\n'
     printf '    typecheck  静态类型检查\n'
     printf '    build      构建可部署的静态网站（含类型检查，产物位于 dist/）\n'
     printf '    check      完整验收：测试、类型检查、生产构建\n'
     printf '    preview    构建并查看生产包（默认 http://127.0.0.1:4173/）\n'
-    printf '    manifest   同步知识目录中的标题和摘要\n'
-    printf '    lab-py     运行第 11 章 Python 核验脚本\n'
+    printf '    manifest   同步 16 篇深度导读与 14 章主干教材清单\n'
+    printf '    lab-py     运行第 12 章双层 Python 核验脚本与 HiGHS 24h MILP 流水线\n'
     printf '    help       显示此帮助信息\n\n'
 
 [windows]
@@ -32,13 +32,13 @@ help:
     Write-Host ''; \
     Write-Host '    dev        一键启动开发服务（默认 http://127.0.0.1:5173/，端口不可用时自动切换）' -ForegroundColor Gray; \
     Write-Host '    setup      按 manifest、锁文件、平台与 Node 主版本检测/安装依赖' -ForegroundColor Gray; \
-    Write-Host '    test       数学、交互、内容与路由回归验证' -ForegroundColor Gray; \
+    Write-Host '    test       全套回归门禁（LP 对偶、WCAG 对比度、内容完整性、双层 Python 对账）' -ForegroundColor Gray; \
     Write-Host '    typecheck  静态类型检查' -ForegroundColor Gray; \
     Write-Host '    build      构建可部署的静态网站（含类型检查，产物位于 dist/）' -ForegroundColor Gray; \
     Write-Host '    check      完整验收：测试、类型检查、生产构建' -ForegroundColor Gray; \
     Write-Host '    preview    构建并查看生产包（默认 http://127.0.0.1:4173/）' -ForegroundColor Gray; \
-    Write-Host '    manifest   同步知识目录中的标题和摘要' -ForegroundColor Gray; \
-    Write-Host '    lab-py     运行第 11 章 Python 核验脚本' -ForegroundColor Gray; \
+    Write-Host '    manifest   同步 16 篇深度导读与 14 章主干教材清单' -ForegroundColor Gray; \
+    Write-Host '    lab-py     运行第 12 章双层 Python 核验脚本与 HiGHS 24h MILP 流水线' -ForegroundColor Gray; \
     Write-Host '    help       显示此帮助信息' -ForegroundColor Gray; \
     Write-Host ''"
 
@@ -58,7 +58,8 @@ manifest:
     node scripts/sync-manifest.mjs
 
 lab-py:
-    python public/downloads/power_market_lab.py
+    uv run python public/downloads/power_market_lab.py || python3 public/downloads/power_market_lab.py
+    cd public/downloads/industrial_trading_pipeline && (uv run python run_all.py || python3 run_all.py)
 
 build: setup
     npm run build
