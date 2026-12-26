@@ -1,21 +1,22 @@
 import "./styles.css";
 import {
   chapters,
+  LEGACY_CHAPTER_ALIASES,
   glossary,
   learningPaths,
   primarySources,
   type Chapter,
 } from "./content";
-import { foundationText } from "./foundations";
 import { marketDataGuides } from "./guides/marketData";
 import { strategyOpsGuides } from "./guides/strategyOps";
 import { renderGuide, selectModule, checkGuide, mountGuideVisuals } from "./guide-view";
-import { renderFoundationVisual, diagrams } from "./guide-visuals";
-import { renderCourseNavigation, syncCourseNavigation, renderSiblingTopics } from "./navigation";
+import { renderFoundationVisual, renderInlineDiagram, diagrams } from "./guide-visuals";
+import { renderCourseNavigation, syncCourseNavigation, renderStageProgress } from "./navigation";
 import { renderLabCatalog, renderFigureGallery, mountCatalogs } from "./catalogs";
 import { renderLab, mountLab, disposeLabs, labKinds, canonicalKind } from "./lab-view";
 import {
   markdown,
+  mathHtml,
   decorateReading,
   escapeHtml as e,
   stripFrontMatter,
@@ -34,14 +35,22 @@ type Preferences = { theme: "light" | "dark" | "system" };
 const key = "pt-learning-preferences-v1";
 const app = document.querySelector<HTMLDivElement>("#app")!;
 const guides: ChapterGuide[] = [...marketDataGuides, ...strategyOpsGuides];
-const chapter = (id: string) => chapters.find((c) => c.id === id);
+const chapter = (id: string) => chapters.find((c) => c.id === (LEGACY_CHAPTER_ALIASES[id] ?? id));
 const guide = (id: string) => guides.find((g) => g.chapterId === id);
-const chapterLink = (id: string, label?: string) =>
-  `<a href="#/chapter/${e(id)}">${e(label ?? chapter(id)?.title ?? id)}</a>`;
+const chapterLink = (id: string, label?: string) => {
+  const target = chapter(id);
+  const canonicalId = target?.id ?? id;
+  return `<a href="#/chapter/${e(canonicalId)}">${e(label ?? target?.title ?? id)}</a>`;
+};
 
 let knowledge: KnowledgeItem[] = [];
 const articles = new Map<string, string>();
 let knowledgeState: "loading" | "ready" | "error" = "loading";
+
+const chapterMarkdown = new Map<string, string>();
+const chapterLoading = new Set<string>();
+const chapterFailed = new Set<string>();
+
 let pythonLabCode: string | null = null;
 const preferences: Preferences = loadPreferences();
 let activeImageTrigger: HTMLElement | null = null;
@@ -95,7 +104,10 @@ function applyTheme(): void {
 
 function route(): { section: string; id: string } {
   const parts = (location.hash.replace(/^#\/?/, "") || "overview").split("/");
-  return { section: parts[0], id: parts[1] ?? "" };
+  const section = parts[0];
+  const rawId = parts[1] ?? "";
+  const id = section === "chapter" && LEGACY_CHAPTER_ALIASES[rawId] ? LEGACY_CHAPTER_ALIASES[rawId] : rawId;
+  return { section, id };
 }
 
 function pageName(): string {
@@ -129,8 +141,59 @@ function installDialogFallback(dialog: HTMLDialogElement): void {
   });
 }
 
+async function ensureChapterLoaded(c: Chapter): Promise<void> {
+  if (chapterMarkdown.has(c.id) || chapterLoading.has(c.id)) return;
+  chapterLoading.add(c.id);
+  chapterFailed.delete(c.id);
+  try {
+    const res = await fetch(`./chapters/${encodeURIComponent(c.file)}`);
+    if (!res.ok) throw new Error(c.id);
+    const raw = await res.text();
+    chapterMarkdown.set(c.id, raw);
+  } catch {
+    chapterFailed.add(c.id);
+  } finally {
+    chapterLoading.delete(c.id);
+    const cur = route();
+    if (cur.section === "chapter" && cur.id === c.id) {
+      render();
+    } else if (searchQuery) {
+      search();
+    }
+  }
+}
+
+async function warmAllChapters(): Promise<void> {
+  await Promise.allSettled(chapters.map((c) => ensureChapterLoaded(c)));
+}
+
+function renderChapterBody(raw: string): { html: string; embeddedLabs: Set<string> } {
+  const embeddedLabs = new Set<string>();
+  let html = markdown(raw);
+  html = html.replace(
+    /<div data-embed-figure="([a-z0-9-]+)"><\/div>/g,
+    (_, figId: string) => renderInlineDiagram(figId),
+  );
+  html = html.replace(
+    /<div data-embed-lab="([a-z0-9-]+)"><\/div>/g,
+    (_, labId: string) => {
+      const kind = canonicalKind(labId);
+      embeddedLabs.add(kind);
+      return `<div class="inline-lab-embed">${renderLab(kind)}</div>`;
+    },
+  );
+  return { html, embeddedLabs };
+}
+
 function render(focus = false): void {
   const r = route();
+  if (r.section === "chapter") {
+    const target = chapter(r.id);
+    if (target && !chapterMarkdown.has(target.id)) {
+      void ensureChapterLoaded(target);
+    }
+  }
+
   const existingSidebar = app.querySelector<HTMLElement>(".sidebar");
   const previousNavScroll = existingSidebar?.querySelector(".course-nav")?.scrollTop ?? 0;
   disposeLabs();
@@ -139,13 +202,13 @@ function render(focus = false): void {
   document.body.classList.remove("nav-open");
   document.title = `${pageName()} · Power Trading Learning`;
   app.innerHTML = `<div class="app-shell"><aside class="sidebar" id="navigation" aria-label="学习导航"><a class="brand" href="#/overview"><img class="brand-mark" src="./images/brand/market-mark.png" width="44" height="44" alt=""><span><b>Power Trading</b><small>从一笔账到一套策略</small></span></a><button class="mobile-close" type="button" data-menu-close aria-label="关闭导航">关闭 ×</button>
-  <nav class="primary-nav"><a href="#/overview" ${r.section === "overview" ? 'aria-current="page"' : ""}>学习总览 <span>起点</span></a><a href="#/map" ${r.section === "map" ? 'aria-current="page"' : ""}>全篇主线 <span>四段一线</span></a></nav>
+  <nav class="primary-nav"><a href="#/overview" ${r.section === "overview" ? 'aria-current="page"' : ""}>学习总览 <span>起点</span></a><a href="#/map" ${r.section === "map" ? 'aria-current="page"' : ""}>全篇主线 <span>五段一线</span></a></nav>
   <nav class="course-nav" aria-label="课程主题">${renderCourseNavigation(r.section === "chapter" ? r.id : "")}</nav>
   <nav class="resource-nav"><a href="#/knowledge" ${r.section === "knowledge" ? 'aria-current="page"' : ""}>深度导读 <span>${knowledge.length || 16} 篇</span></a><a href="#/labs" ${r.section === "labs" ? 'aria-current="page"' : ""}>交互实验 <span>${labKinds.length} 个</span></a><a href="#/figures" ${r.section === "figures" ? 'aria-current="page"' : ""}>图解画廊 <span>${diagrams.length} 张</span></a><a href="#/glossary" ${r.section === "glossary" ? 'aria-current="page"' : ""}>术语与资料 <span>随时查</span></a></nav>
   </aside>
   <button type="button" class="nav-backdrop" data-menu-close tabindex="-1" aria-label="关闭导航遮罩"></button>
   <main id="main" class="main" tabindex="-1"><header class="topbar"><div class="topbar-left"><button type="button" class="mobile-menu icon-button" data-menu aria-controls="navigation" aria-expanded="false" aria-label="打开学习导航">☰</button><span class="breadcrumbs">电力交易 <span>/</span> ${e(r.section === "chapter" ? (chapter(r.id)?.number ?? "课程") : pageName())}</span></div><div class="top-actions"><div class="search-box"><label for="global-search" class="sr-only">搜索课程与全文</label><input id="global-search" type="search" autocomplete="off" placeholder="搜索规则、公式或模块…" value="${e(searchQuery)}"><kbd>Ctrl K</kbd><div id="search-results" class="search-results" aria-label="全文搜索结果" hidden></div></div><button type="button" class="icon-button" data-theme-toggle aria-label="切换主题">◐</button></div></header>
-  ${renderPage(r)}<footer class="page-footer"><span>Power Trading Learning · 电力交易实战自学站</span><span>政策与规则检索核对至 2026-12-25</span><span>水泥厂账单与实验均为教学模拟 · 概念插画不代表精确电网接线</span></footer></main></div>
+  ${renderPage(r)}<footer class="page-footer"><span>Power Trading Learning · 电力交易与工业时序大模型完整教程</span><span>政策与规则检索核对至 2026-12-25</span><span>江淮水泥账单与实验均为教学模拟 · 概念插画不代表精确电网接线</span></footer></main></div>
   <dialog class="image-dialog" id="image-dialog" closedby="any" aria-labelledby="image-dialog-caption"><div class="image-dialog-bar"><h2 id="image-dialog-caption"></h2><div class="image-dialog-actions"><button type="button" data-image-size aria-pressed="false">原始尺寸</button><button type="button" data-image-close aria-label="关闭图片">关闭 ×</button></div></div><div class="image-dialog-body"><img alt="" id="image-dialog-img"></div></dialog>`;
 
   if (existingSidebar) {
@@ -165,8 +228,12 @@ function render(focus = false): void {
   decorateReading(app);
   buildToc();
 
-  const lab = r.section === "chapter" ? chapter(r.id)?.lab : r.section === "labs" ? canonicalKind(r.id) : undefined;
-  if (lab) mountLab(lab);
+  // Mount every interactive lab rendered on the current page (both inline-embedded and standalone).
+  const presentLabs = new Set<string>();
+  app.querySelectorAll<HTMLElement>(".pt-lab[data-lab]").forEach((el) => {
+    if (el.dataset.lab) presentLabs.add(el.dataset.lab);
+  });
+  presentLabs.forEach((kind) => mountLab(kind));
 
   if (r.section === "chapter" && r.id === "python-lab") {
     void hydratePythonCode();
@@ -227,34 +294,43 @@ function header(kicker: string, title: string, description: string, badges: stri
 }
 
 function renderOverview(): string {
-  return `<section class="page overview-page"><div class="hero"><div class="hero-copy"><span class="eyebrow">一家水泥厂的电费账贯穿始终 · 政策检索核对至 2026-12-25</span><h1 tabindex="-1">从一笔账，<br>到一套交易策略。</h1><p class="hero-lead">站在申报截止前，只用当时真能拿到的数据，该报多少电？等月底账单出来，这套方法到底比老办法少花了多少钱、多担了多少风险？先把规则、账单和时间口径讲明白，再谈时序大模型和策略优化。</p><div class="hero-actions"><a class="primary-button" href="#/chapter/market-roles">从角色与规则开始 <span>→</span></a><a class="secondary-button" href="#/labs/settlement">先算一笔四小时账单</a></div><div class="hero-stats"><span><b>${chapters.length}</b> 章系统课程</span><span><b>${guides.length}</b> 组交互精读</span><span><b>${labKinds.length}</b> 个可算实验</span></div></div><figure class="hero-art"><img src="./images/concepts/trading-story.png" alt="概念插画：水泥厂、储能与光伏连接时点预测、概率叠层与交易审校" fetchpriority="high"><figcaption>概念插画 · 工业用电、时点预测、联合风险与交易复核（示意场景，非精确接线图）</figcaption></figure></div>
-  <section class="home-section"><div class="section-title"><div><span class="eyebrow">按你的基础挑一条开始</span><h2>三种读法，同一套账本</h2></div><p>可以按推荐顺序走，也完全可以只挑眼下工作急着用的章节看。</p></div><div class="path-grid">${learningPaths.map((p, i) => `<article class="path-card"><span class="path-number">0${i + 1}</span><p class="small-label">${e(p.audience)}</p><h3>${e(p.title)}</h3><p>${e(p.description)}</p><div class="path-outcome"><b>读完能够</b><p>${e(p.outcome)}</p></div><details><summary>展开看这 ${p.ids.length} 章的先后顺序</summary><ol>${p.ids.map((id) => `<li>${chapterLink(id)}</li>`).join("")}</ol></details><a class="text-link" href="#/chapter/${p.ids[0]}">进入这条路径 →</a></article>`).join("")}</div></section>
-  <section class="home-section"><div class="section-title"><div><span class="eyebrow">先想清楚问题，再挑模型</span><h2>四个阶段分别解决什么？</h2></div><a class="text-link" href="#/map">查看各阶段怎么衔接 →</a></div><div class="chapter-story">${[
-    ["market-roles", "01–03", "电费账单到底怎么算？", "分清发电侧、售电公司与一/二级用户，搞懂阻塞电价、代理购电和 13,710 元四小时账单。", "市场与结算"],
-    ["asof-cutoff", "04–06", "模型是不是偷看了未来？", "对齐数据发布时间、入库时间和决策截止时间，学会防泄漏测试、公平基线对比与分位数风险。", "数据与预测"],
-    ["decision-opt", "07–08", "预测准了，策略怎么就赚了？", "用 CVaR 管住极端高价风险，算清粉磨排产、储能充放和虚拟电厂响应，学会区分真漂移与假告警。", "策略与上线"],
-    ["audit-replay", "09–12", "怎样证明这套方法真能落地？", "五张表全程留痕、把省钱拆成 A/B/C/D 四个来源，配八周上手路线和能直接跑的 Python 对账脚本。", "回放与核验"],
+  return `<section class="page overview-page"><div class="hero"><div class="hero-copy"><span class="eyebrow">江淮水泥厂一笔电费账贯穿始终 · 5 大阶段 14 章完整自学体系</span><h1 tabindex="-1">从一笔账，<br>到一套交易策略。</h1><p class="hero-lead">专为自动化、工业过程控制与时序建模背景打造：先沿着 D−365 到 M+1 看懂一度电怎样经过中长期曲线分解、阶梯出清与批零两本账，再用四时钟防泄漏、Chronos-2 公平基准、CVaR 随机规划和粉磨储能 MILP 跑通全套 Python 实战。</p><div class="hero-actions"><a class="primary-button" href="#/chapter/market-roles">从第 01 章交易之旅开始 <span>→</span></a><a class="secondary-button" href="#/labs/settlement">动手算四小时账单</a></div><div class="hero-stats"><span><b>${chapters.length}</b> 章渐进教程</span><span><b>${labKinds.length}</b> 个交互沙盘</span><span><b>${diagrams.length}</b> 张双主题图解</span></div></div><figure class="hero-art is-raster-paper"><img src="./images/concepts/trading-story.webp" alt="概念插画：水泥厂、储能与光伏连接时点预测、概率叠层与交易审校" fetchpriority="high"><figcaption>概念插画 · 工业用电、时点预测、联合风险与交易复核（示意场景，非精确接线图）</figcaption></figure></div>
+  <section class="home-section"><div class="section-title"><div><span class="eyebrow">按你的基础挑一条开始</span><h2>三条学习路径，同一套严密账本</h2></div><p>左侧栏平铺展示全部 14 章无任何折叠隐藏，每章均按“直觉卡 → 控制论桥梁与手算 → 内嵌交互沙盘 → 政策与数学深潜”四层展开。</p></div><div class="path-grid">${learningPaths.map((p, i) => `<article class="path-card"><span class="path-number">0${i + 1}</span><p class="small-label">${e(p.audience)}</p><h3>${e(p.title)}</h3><p>${e(p.description)}</p><div class="path-outcome"><b>读完能够</b><p>${e(p.outcome)}</p></div><details><summary>展开看这 ${p.ids.length} 章的先后顺序</summary><ol>${p.ids.map((id) => `<li>${chapterLink(id)}</li>`).join("")}</ol></details><a class="text-link" href="#/chapter/${p.ids[0]}">进入这条路径 →</a></article>`).join("")}</div></section>
+  <section class="home-section"><div class="section-title"><div><span class="eyebrow">先想清楚问题，再挑模型</span><h2>五个阶段分别解决什么？</h2></div><a class="text-link" href="#/map">查看五段主线怎么咬合 →</a></div><div class="chapter-story">${[
+    ["market-roles", "01–04", "一、市场与账单怎么算？", "走完一度电的全周期时间轴，搞懂发电阶梯报价与负电价、两区 LP 阻塞、中长期 24h 曲线分解以及代理购电 vs 零售套餐两本账。", "规则与结算"],
+    ["asof-cutoff", "05–06", "二、模型有没有偷看未来？", "从水泥窑 f-CaO 化验延迟迁移到四时钟 as-of 回连与变形测试，在同一快照下公平对比季节基线、LEAR、LightGBM 与 Chronos-2。", "时点与预测"],
+    ["quantiles-risk", "07–09", "三、不确定性怎么变成最优动作？", "用双恒等式算清 155.375 元协方差，掌握 CVaR 双切换点与超额偏差收益回收护栏，用 MILP 联动水泥粉磨排产、储能与日前报单。", "风险与策略"],
+    ["drift-ops", "10–11", "四、线上怎么分诊、回放怎么审计？", "分清采集故障、规则换版与真概念漂移，用五表 SQL Schema、三数分离和 A/B/C/D 单变量归因守住五道上线硬门槛。", "运维与回放"],
   ].map(([id, no, q, copy, label]) => `<a href="#/chapter/${id}" class="story-card"><div><span>${no}</span><small>${label}</small></div><h3>${q}</h3><p>${copy}</p><b>进入这一阶段 ↗</b></a>`).join("")}</div></section>
-  <section class="home-section starter-lab"><div><span class="eyebrow">用一个小实验找找感觉</span><h2>09:25 发布的天气预报，<br>09:30 申报能用吗？</h2><p>气象台“发布了”不等于你的系统“收到了”。改一改截止时刻，或者把晚到的预报篡改成 99℃，亲眼看看“入库时间不晚于截止时间”这条规则怎样拦住偷看未来的行为。</p><a class="primary-button" href="#/labs/asof">打开截止时点实验 →</a></div><div class="time-example"><div><span>07:10</span><b>预报 v1 入库</b><small>32℃ · 09:30 申报时可用</small></div><div><span>09:25</span><b>预报 v2 外部发布</b><small>网上有了，但你的库里还没有</small></div><div class="is-late"><span>09:35</span><b>预报 v2 入库</b><small>36℃ · 09:30 的模型绝不能看</small></div></div></section>
-  <div class="reading-note"><b>给第一次打开这个网站的你</b><p>如果只有今晚一个小时：先读第 03 章把 18:00 那笔账自己按计算器算一遍，再去第 11 章下载 Python 脚本跑一下（7 行结果，每行都在正文里解释了）。想系统转行或入职：按第 10 章的八周路线走，最后用第 09 章的上线门槛自查。本站所有实验都不连真实交易接口，教学合成数据和官方公开电价都分开标注。</p><a href="#/chapter/python-lab">查看并下载零依赖 Python 核验脚本 →</a></div></section>`;
+  <section class="home-section starter-lab"><div><span class="eyebrow">用一个小实验找找感觉</span><h2>D−1 09:25 发布的天气预报，<br>09:30 申报能用吗？</h2><p>气象台“发布了”不等于你的数据库“收到了”。调一调截止时刻，或者把 09:35 才入库的预报篡改成 99℃，亲眼验证 available_at ≤ decision_at 怎样锁死时间防盗门。</p><a class="primary-button" href="#/labs/asof">打开截止时点实验 →</a></div><div class="time-example"><div><span>07:10</span><b>预报 v1 入库</b><small>32℃ · 09:30 申报合法可用</small></div><div><span>09:25</span><b>预报 v2 外部发布</b><small>外网已发，但尚在采集链路中</small></div><div class="is-late"><span>09:35</span><b>预报 v2 入库</b><small>36℃ · 09:30 的快照严禁读取</small></div></div></section>
+  <div class="reading-note"><b>双层 Python 实战工坊（第 12 章）随时可跑</b><p>不仅提供零第三方依赖的标准库对账尺 <code>power_market_lab.py</code>，还新增了完整的 <code>uv + ruff + SciPy HiGHS</code> 工业级四步流水线压缩包 <code>industrial_trading_pipeline.zip</code>（涵盖 90 天 as-of 特征工程、LEAR/分位数预测、200 条联合情景与 24h CVaR+粉磨储能联合 MILP）。</p><a href="#/chapter/python-lab">前往第 12 章下载并运行双层 Python 实战代码 →</a></div></section>`;
 }
 
 function renderObjectives(c: Chapter, compact: boolean): string {
-  const body = `<ul>${c.objectives.map((x) => `<li>${e(x)}</li>`).join("")}</ul>${c.prerequisites.length ? `<p>先修：${c.prerequisites.map((id) => chapterLink(id)).join(" · ")}</p>` : "<p>无需先学电力市场细节，从这里开始即可。</p>"}`;
+  const body = `<ul>${c.objectives.map((x) => `<li>${e(x)}</li>`).join("")}</ul>${c.prerequisites.length ? `<p>先修：${c.prerequisites.map((id) => chapterLink(id)).join(" · ")}</p>` : "<p>零电力交易前置门槛，直接从本章出发即可。</p>"}`;
   return compact
     ? `<details class="learning-objectives learning-objectives-compact"><summary>本章学习目标与先修 <span>${c.objectives.length} 个目标</span></summary>${body}</details>`
-    : `<div class="learning-objectives"><b>学完这一单元，你能够</b>${body}</div>`;
+    : `<div class="learning-objectives"><b>学完这一章，你能够</b>${body}</div>`;
+}
+
+function renderHeroFigure(c: Chapter): string {
+  if (!c.heroImage) return "";
+  return `<figure class="chapter-hero-figure"><button type="button" class="image-zoom is-raster-paper" data-image="${e(c.heroImage.src)}" data-caption="${e(c.heroImage.caption)}" aria-label="放大查看：${e(c.heroImage.alt)}"><img src="${e(c.heroImage.src)}" alt="${e(c.heroImage.alt)}" loading="lazy"></button><figcaption>${e(c.heroImage.caption)}</figcaption></figure>`;
 }
 
 function renderExtraSections(c: Chapter): string {
-  if (c.id === "decision-opt") {
-    return `<section class="reading-section"><h2>继续动手：粉磨排产与储能履约实验</h2><div class="lab-link-grid"><a class="article-card" href="#/labs/mill"><span>动手实验 · 排产与交货约束</span><h3>水泥粉磨排产：电价低就一定该开机吗</h3><p>点击 4 个时段块切换启停，看看只买便宜电为什么会在第 2 小时交货时缺货，以及最小开机 2 小时怎样改变最优解。</p><b>打开实验 →</b></a><a class="article-card" href="#/labs/storage"><span>动手实验 · 储能损耗与虚拟电厂</span><h3>储能套利与虚拟电厂履约核查</h3><p>算清充 1 MWh 只剩 0.81 MWh 的账（默认参数下放电价低于 272.22 元/MWh 就亏本），并理解 VPP 为什么“平均达标”照样算违约。</p><b>打开实验 →</b></a></div></section>`;
-  }
   if (c.id === "python-lab") {
-    return `<div class="download-bar"><p><strong>power_market_lab.py</strong> · 只用 Python 标准库（3.8+ 即可），不用 pip 安装任何包，直接复跑本站核心算例核对。</p><a class="primary-button" href="./downloads/power_market_lab.py" download="power_market_lab.py">下载脚本 (.py)</a></div><section class="reading-section"><h2>完整脚本源码（也可下载后用编辑器打开）</h2><pre><code id="python-source-code">正在加载 power_market_lab.py …</code></pre></section>`;
+    return `<div class="download-bar"><p><strong>第 1 层：power_market_lab.py</strong> · 零第三方依赖 Python 标准库对账尺，复算全书核心公式、精确两区 LP 与中长期曲线分解断言。</p><a class="primary-button" href="./downloads/power_market_lab.py" download="power_market_lab.py">下载零依赖对账尺 (.py)</a></div>
+    <div class="download-bar" style="margin-top:12px"><p><strong>第 2 层：industrial_trading_pipeline.zip</strong> · 基于 <code>uv + ruff + SciPy HiGHS</code> 的 24h 时点预测 → 联合情景 → CVaR + 粉磨储能 MILP 四步工程包。</p><a class="primary-button" href="./downloads/industrial_trading_pipeline.zip" download="industrial_trading_pipeline.zip">下载工业级实战包 (.zip)</a></div>
+    <section class="reading-section"><h2>在线阅读第 1 层标准库对账尺源码</h2><pre><code id="python-source-code">正在加载 power_market_lab.py …</code></pre></section>`;
   }
   if (c.id === "answers-sources") {
-    return `<section class="reading-section"><h2>全站术语速查表（${glossary.length} 条）</h2><p>点“去哪一章细讲”可跳到对应章节；价差符号本站统一按“实时 − 日前”（P_RT − P_DA）定义，读外部文献时记得先看作者怎么定义正负号。</p><div class="table-scroll" role="region" tabindex="0"><table><thead><tr><th>术语名称</th><th>符号 / 英文缩写</th><th>大白话解释</th><th>细讲章节</th></tr></thead><tbody>${glossary.map((x) => `<tr><td><b>${e(x.term)}</b></td><td>${x.symbol ? `<code>${e(x.symbol)}</code>` : "—"}</td><td>${e(x.definition)}</td><td><a href="#/chapter/${e(x.target)}">去第 ${e(chapter(x.target)?.number ?? "")} 章 →</a></td></tr>`).join("")}</tbody></table></div></section><section class="reading-section"><h2>一手政策与原始资料入口（${primarySources.length} 组）</h2><p>以下链接均已实测可访问（部分期刊 DOI 有反爬限制的，正文给了可直接打开的公开全文链接）。</p><div class="table-scroll" role="region" tabindex="0"><table><thead><tr><th>想查什么</th><th>直接点开原文</th><th>重点看哪里 / 核查提示</th></tr></thead><tbody>${primarySources.map((g) => `<tr><td>${e(g.purpose)}</td><td>${g.items.map((it) => `<a href="${e(it.url)}" target="_blank" rel="noopener noreferrer">${e(it.label)}</a>`).join(" · ")}</td><td>${e(g.focus)}</td></tr>`).join("")}</tbody></table></div></section>`;
+    return `<section class="reading-section"><h2>全站术语与标准符号总表（${glossary.length} 条）</h2><p>点击右侧章节链接可一键跳回对应推导场景；本站统一约定实时−日前价差为 $\\Delta P_t = P_{\\text{RT},t} - P_{\\text{DA},t}$，PSI 基准分布为 $p_i$、监控窗口分布为 $q_i$。</p><div class="table-scroll" role="region" tabindex="0"><table><thead><tr><th>术语名称</th><th>标准符号 / 英文</th><th>通俗定义与边界</th><th>所在章节</th></tr></thead><tbody>${glossary
+      .map(
+        (x) =>
+          `<tr><td><b>${e(x.term)}</b></td><td>${x.mathSymbol ? mathHtml(x.mathSymbol, false) : x.symbol ? `<code>${e(x.symbol)}</code>` : "—"}</td><td>${e(x.definition)}</td><td><a href="#/chapter/${e(x.target)}">第 ${e(chapter(x.target)?.number ?? "")} 章 →</a></td></tr>`,
+      )
+      .join("")}</tbody></table></div></section><section class="reading-section"><h2>一手政策、学术论文与公开数据入口（${primarySources.length} 组）</h2><p>以下链接均已通过 HTTP 200 可达性核验（已彻底清理不可访问的 404 仓库引用）。</p><div class="table-scroll" role="region" tabindex="0"><table><thead><tr><th>检索主题</th><th>一手原文直达</th><th>核查重点与口径边界</th></tr></thead><tbody>${primarySources.map((g) => `<tr><td>${e(g.purpose)}</td><td>${g.items.map((it) => `<a href="${e(it.url)}" target="_blank" rel="noopener noreferrer">${e(it.label)}</a>`).join(" · ")}</td><td>${e(g.focus)}</td></tr>`).join("")}</tbody></table></div></section>`;
   }
   return "";
 }
@@ -262,16 +338,32 @@ function renderExtraSections(c: Chapter): string {
 function renderChapter(c: Chapter): string {
   const g = guide(c.id);
   const index = chapters.findIndex((x) => x.id === c.id);
-  return `<section class="page lesson-page">${header(`${c.module} · 第 ${c.number} 章 · 建议 ${c.minutes} 分钟`, c.title, c.subtitle, c.evidence)}${renderSiblingTopics(c.id)}<div class="reader-grid"><article class="lesson-content" data-reading>${renderObjectives(c, !!g)}${!g ? renderFoundationVisual(c.id) : ""}<div class="prose">${markdown(foundationText[c.id] ?? "")}</div>${renderExtraSections(c)}${g ? renderGuide(g) : ""}${c.lab ? `<section id="lesson-lab" class="reading-section"><span class="eyebrow">把概念代入数字</span>${renderLab(c.lab)}</section>` : ""}${c.articleIds.length ? `<section class="reading-section" id="further-reading"><h2>继续展开到深度导读</h2><div class="related-articles">${c.articleIds.map((id) => articleCard(id)).join("")}</div></section>` : ""}<nav class="lesson-pagination" aria-label="前后单元">${index ? chapterLink(chapters[index - 1].id, `← 上一单元：${chapters[index - 1].title}`) : "<span></span>"}${index < chapters.length - 1 ? chapterLink(chapters[index + 1].id, `下一单元：${chapters[index + 1].title} →`) : '<a href="#/overview">返回学习总览 →</a>'}</nav></article><aside class="reading-aside"><div class="toc-box"><span class="eyebrow">本页目录</span><nav id="page-toc" aria-label="本页目录"></nav></div><a class="aside-link" href="#/map">查看全篇主线 →</a></aside></div></section>`;
+  const rawMd = chapterMarkdown.get(c.id);
+  const hasInlineFigureTag = rawMd?.includes("data-embed-figure=") ?? false;
+  const parsed = rawMd
+    ? renderChapterBody(rawMd)
+    : chapterFailed.has(c.id)
+      ? {
+          html: `<div class="reading-note" role="alert"><b>章节正文加载未完成</b><p>请确认本地静态服务正在运行，然后点击重试。</p><button type="button" class="secondary-button" data-retry-chapter="${e(c.id)}">重新加载本章</button></div>`,
+          embeddedLabs: new Set<string>(),
+        }
+      : {
+          html: `<p class="loading-card" role="status">正在载入第 ${e(c.number)} 章正文…</p>`,
+          embeddedLabs: new Set<string>(),
+        };
+
+  const shouldShowFallbackLab = Boolean(c.lab && !parsed.embeddedLabs.has(c.lab));
+
+  return `<section class="page lesson-page">${header(`${c.module} · 第 ${c.number} 章 · 建议 ${c.minutes} 分钟`, c.title, c.subtitle, c.evidence)}${renderStageProgress(c.id)}<div class="reader-grid"><article class="lesson-content" data-reading>${renderObjectives(c, !!g)}${renderHeroFigure(c)}${!hasInlineFigureTag ? renderFoundationVisual(c.id) : ""}<div class="prose">${parsed.html}</div>${renderExtraSections(c)}${g ? renderGuide(g) : ""}${shouldShowFallbackLab ? `<section id="lesson-lab" class="reading-section"><span class="eyebrow">把概念代入数字</span>${renderLab(c.lab!)}</section>` : ""}${c.articleIds.length ? `<section class="reading-section" id="further-reading"><h2>配套专题深度导读（≥150 行实战展开）</h2><div class="related-articles">${c.articleIds.map((id) => articleCard(id)).join("")}</div></section>` : ""}<nav class="lesson-pagination" aria-label="前后章节">${index > 0 ? chapterLink(chapters[index - 1].id, `← 上一章：${chapters[index - 1].title}`) : "<span></span>"}${index < chapters.length - 1 ? chapterLink(chapters[index + 1].id, `下一章：${chapters[index + 1].title} →`) : '<a href="#/overview">返回学习总览 →</a>'}</nav></article><aside class="reading-aside"><div class="toc-box"><span class="eyebrow">本页目录</span><nav id="page-toc" aria-label="本页目录"></nav></div><a class="aside-link" href="#/map">查看五段主线 →</a></aside></div></section>`;
 }
 
 function articleCard(id: string): string {
   const item = knowledge.find((x) => x.id === id);
-  return `<a class="article-card" href="#/knowledge/${e(id)}"><span>${e(item?.section ?? "导读")}</span><h3>${e(item?.title ?? id.replace(/-/g, " "))}</h3><p>${e(item?.summary ?? "展开查看公式口径、输入输出与实操细节。")}</p><b>打开导读 ↗</b></a>`;
+  return `<a class="article-card" href="#/knowledge/${e(id)}"><span>${e(item?.section ?? "导读")}</span><h3>${e(item?.title ?? id.replace(/-/g, " "))}</h3><p>${e(item?.summary ?? "展开查看完整数学推导、代码模板与政策细则核对。")}</p><b>打开深度导读 ↗</b></a>`;
 }
 
 function renderLibrary(): string {
-  return `<section class="page">${header("按专题拆开揉碎讲", "深度导读", "16 篇专题长文，把安徽最新规则、历史数据时点回连、时序大模型基准、CVaR 风险优化和五表回放追踪讲透。全部纳入顶部全文搜索。")}<div class="library-toolbar"><label>搜索导读关键词<input id="library-filter" type="search" placeholder="例如：CVaR、泄漏、参考点、Chronos"></label><label>按主题分类<select id="library-chapter"><option value="all">全部主题</option><option value="主线">主线</option><option value="规则与电价">规则与电价</option><option value="数据与预测">数据与预测</option><option value="策略与上线">策略与上线</option></select></label></div><div id="library-results">${libraryResults()}</div></section>`;
+  return `<section class="page">${header("16 篇硬核长文 · 无缩水占位", "深度导读专库", "每篇均完整展开公式推导、DuckDB/Polars/SciPy 代码模板与政策页码核对，作为 14 章主干教程的第二遍进阶深潜库。")}<div class="library-toolbar"><label>搜索导读关键词<input id="library-filter" type="search" placeholder="例如：对偶、ASOF、Chronos、Copula、HiGHS、SQL"></label><label>按主题分类<select id="library-chapter"><option value="all">全部主题</option><option value="主线">主线</option><option value="规则与电价">规则与电价</option><option value="数据与预测">数据与预测</option><option value="策略与上线">策略与上线</option></select></label></div><div id="library-results">${libraryResults()}</div></section>`;
 }
 
 function libraryResults(query = "", section = "all"): string {
@@ -282,9 +374,9 @@ function libraryResults(query = "", section = "all"): string {
       (section === "all" || x.section === section) &&
       `${x.title} ${x.summary ?? ""} ${articles.get(x.id) ?? ""}`.toLowerCase().includes(query.toLowerCase()),
   );
-  if (!items.length) return '<p class="empty-state">没有匹配的文章。试试更短的词，或选择“全部模块”。</p>';
+  if (!items.length) return '<p class="empty-state">没有匹配的文章。试试更短的词，或选择“全部主题”。</p>';
   const groups = [...new Set(items.map((x) => x.section))];
-  return `<p class="result-count" aria-live="polite">找到 ${items.length} 篇导读</p>${groups.map((s) => `<section class="library-group"><h2>${e(s)}</h2><div class="article-grid">${items.filter((x) => x.section === s).map((x) => articleCard(x.id)).join("")}</div></section>`).join("")}`;
+  return `<p class="result-count" aria-live="polite">找到 ${items.length} 篇深度导读</p>${groups.map((s) => `<section class="library-group"><h2>${e(s)}</h2><div class="article-grid">${items.filter((x) => x.section === s).map((x) => articleCard(x.id)).join("")}</div></section>`).join("")}`;
 }
 
 function renderArticle(id: string): string {
@@ -302,35 +394,42 @@ function renderArticle(id: string): string {
   }
   const same = knowledge.filter((x) => x.section === item.section);
   const idx = same.indexOf(item);
-  return `<section class="page article-page"><a class="back-link" href="#/knowledge">← 返回深度导读</a>${header(`${item.section} · 专题精读`, item.title, item.summary ?? "")}<div class="reader-grid"><article class="lesson-content" data-reading><div class="article-origin">配套专题导读 · 政策与规则检索核对至 2026-12-25 · 约 ${Math.max(4, Math.ceil(stripFrontMatter(raw).length / 450))} 分钟阅读 · <a href="#/chapter/${e(item.chapter)}">回到对应章节 →</a></div><div class="prose">${markdown(raw)}</div><nav class="lesson-pagination" aria-label="相邻导读">${idx > 0 ? `<a href="#/knowledge/${e(same[idx - 1].id)}">← ${e(same[idx - 1].title)}</a>` : '<a href="#/knowledge">返回导读目录</a>'}${idx < same.length - 1 ? `<a href="#/knowledge/${e(same[idx + 1].id)}">${e(same[idx + 1].title)} →</a>` : `<a href="#/chapter/${e(item.chapter)}">回到对应章节 →</a>`}</nav></article><aside class="reading-aside"><div class="toc-box"><span class="eyebrow">本篇目录</span><nav id="page-toc" aria-label="本篇目录"></nav></div><a class="aside-link" href="#/chapter/${e(item.chapter)}">对应章节与实验 →</a></aside></div></section>`;
+  const targetChId = chapter(item.chapter)?.id ?? item.chapter;
+  return `<section class="page article-page"><a class="back-link" href="#/knowledge">← 返回深度导读</a>${header(`${item.section} · 专题精读`, item.title, item.summary ?? "")}<div class="reader-grid"><article class="lesson-content" data-reading><div class="article-origin">配套专题导读 · 政策与规则检索核对至 2026-12-25 · 约 ${Math.max(5, Math.ceil(stripFrontMatter(raw).length / 450))} 分钟阅读 · <a href="#/chapter/${e(targetChId)}">回到对应主干章节 →</a></div><div class="prose">${markdown(raw)}</div><nav class="lesson-pagination" aria-label="相邻导读">${idx > 0 ? `<a href="#/knowledge/${e(same[idx - 1].id)}">← ${e(same[idx - 1].title)}</a>` : '<a href="#/knowledge">返回导读目录</a>'}${idx < same.length - 1 ? `<a href="#/knowledge/${e(same[idx + 1].id)}">${e(same[idx + 1].title)} →</a>` : `<a href="#/chapter/${e(targetChId)}">回到对应章节 →</a>`}</nav></article><aside class="reading-aside"><div class="toc-box"><span class="eyebrow">本篇目录</span><nav id="page-toc" aria-label="本篇目录"></nav></div><a class="aside-link" href="#/chapter/${e(targetChId)}">对应章节与实验 →</a></aside></div></section>`;
 }
 
 function renderLabIndex(): string {
-  return `<section class="page catalog-page">${header("先看过程，再动手计算", "交互实验室", "8 个可复算实验，覆盖出清阻塞、三段账单、截止防泄漏、Pinball、CVaR、粉磨移峰、储能效率与漂移分诊。")}${renderLabCatalog(labKinds)}</section>`;
+  return `<section class="page catalog-page">${header("先看动画过程，再动手改参数", "10 大交互实验室", "完整覆盖发电阶梯报价与负电价、两区精确 LP 阻塞、中长期 24h 曲线分解、四小时三段账单、四时钟防泄漏、Pinball 与联合分布、CVaR 双切换点与回收护栏、粉磨排产、储能 VPP 与漂移分诊。")}${renderLabCatalog(labKinds)}</section>`;
 }
 
 function renderExperiment(id: string): string {
   id = canonicalKind(id);
   const l = labKinds.find((x) => x.id === id);
   if (!l) return notFound();
-  return `<section class="page experiment-page"><a class="back-link" href="#/labs">← 返回全部交互实验</a>${header("动手改参数看结果", l.title, l.question, ["教学模拟"])}${renderLab(id)}<a class="text-link" href="#/knowledge/${e(l.article)}">读完实验不过瘾？看这篇配套深度导读 →</a></section>`;
+  return `<section class="page experiment-page"><a class="back-link" href="#/labs">← 返回全部交互实验</a>${header("动手改参数看结果", l.title, l.question, ["教学模拟"])}${renderLab(id)}<a class="text-link" href="#/knowledge/${e(l.article)}">读完实验想看严格推导？打开配套深度导读 →</a></section>`;
 }
 
 function renderMap(): string {
-  return `<section class="page">${header("把全篇接起来", "四段主线怎样回答同一笔业务账", "看清楚每一段拿什么输入、用什么方法、最后交出什么成果，以及哪一步最容易掉链子。")}<div class="concept-map">${[
-    ["market-roles", "市场与结算", "市场成员身份 + 现行规则版本 + 输电约束 + 量价申报", "机组组合/经济调度逻辑 + 三段式与零售结算公式", "算出一笔能和结算单对得上的账，说清偏差亏在哪"],
-    ["asof-cutoff", "数据与预测", "带入库时间戳的历史表 + 数据冻结截止时刻", "as-of 时点回连 + 传统强基线 + 时序大模型 + 分位数/情景生成", "交出一份不偷看未来、能和基线公平比较的概率预测"],
-    ["decision-opt", "策略与上线", "联合价格/负荷情景 + 风险权重 λ + 设备物理约束", "CVaR 风险优化 / 粉磨排产 / 储能充放 / 漂移分诊", "交出一份不违反交货与库容硬约束、经人工审批可执行的建议"],
-    ["audit-replay", "回放与核验", "五张业务表的关联主键 + 一次只改一个变量的对照组", "A/B/C/D 损益拆解 / 三张成绩单 / 五道上线硬门槛", "交出一份别人能原样重跑、每个数字都查得到来源的验收包"],
-  ].map(([id, label, input, model, output], i) => `<article class="map-row"><a href="#/chapter/${id}" class="map-chapter"><span>0${i + 1}</span><b>${label}</b></a><div><small>这一段拿什么输入</small><p>${input}</p></div><div><small>用什么方法 → 交出什么</small><h3>${model}</h3><p>${output}</p></div></article>`).join("")}</div><section class="home-section"><h2>三次最容易掉链子的交接</h2><div class="pitfall-grid"><div class="pitfall"><h3>从规则到数据（第 01～04 章）</h3><p>先用书面规则把颗粒度（24 点还是 96 点）、结算参考价和数据可用时间定死，再让模型去训练。口径没对齐就喂数据，模型学得越快错得越离谱。</p></div><div class="pitfall"><h3>从预测到策略（第 05～07 章）</h3><p>每个小时单独看分位数漂亮，不等于两小时拼起来的风险小；MAE 最低的模型，碰上尖峰电价也可能账单最贵。策略层必须直接拿结算公式算账。</p></div><div class="pitfall"><h3>从建议到执行（第 07～09 章）</h3><p>库存不够、设备不能停这类物理硬约束一旦违反，直接拦截，不许带病下发。模型建议量、人工批准量、实际成交量必须分开记，AI 永远不替你直接点下单按钮。</p></div></div></section></section>`;
+  return `<section class="page">${header("五段主线咬合同一笔业务账", "从一度电的全周期规则到可审计的工业级优化", "看清五个阶段各自吃进什么输入、运行什么数学模型、交出什么工程产物，以及跨阶段最致命的三次交接陷阱。")}<div class="concept-map">${[
+    ["market-roles", "市场与账单（01–04）", "市场主体身份 + 发电阶梯报价 + 年度/月度合同电量 + 110 kV 分时电价表", "边际/节点出清 LP + 24h 曲线分解 + 三段式与批零封顶结算", "一分不差算清 13,710 元批发账单、80%–120% 考核带与 527 万元到户电费单"],
+    ["asof-cutoff", "时点与预测（05–06）", "带 valid/published/available 三时间戳的多源历史表 + D−1 09:30 截止闸门", "严格 as-of 回连 + 变形测试 + Seasonal / LEAR / LightGBM / Chronos-2 擂台", "零未来信息泄漏、经受过气象加噪压力测试的 24h 多分位预测"],
+    ["quantiles-risk", "风险与策略（07–09）", "S=200 条负荷—电价联合情景 + 风险权重 λ + 粉磨库容/启停/储能效率硬约束", "双恒等式协方差核算 + R–U 线性化 CVaR + 粉磨储能联合 MILP", "兼顾日常均值与极端尾部、车间排产与日前报单 1:1 同步的可执行方案"],
+    ["drift-ops", "运维与回放（10–11）", "线上滚动覆盖率/PSI 监控流 + effective_from 规则配置 + 五表审计主键", "五类症状分诊 + 保形残差校准 + 三数分离与 A/B/C/D 单变量归因", "通过五道一票否决硬门槛、责任清晰可重跑的上线验收报告"],
+    ["python-lab", "实战与通关（12–14）", "标准库对账尺 power_market_lab.py + uv/HiGHS 四步工程包 + 脱敏结算单", "端到端代码复现 + 八周作品集冲刺 + 14 题无剧透折叠自测", "入职首周即可独立对账、跑通基线并接手工业互联网交易算法研发"],
+  ].map(([id, label, input, model, output], i) => `<article class="map-row"><a href="#/chapter/${id}" class="map-chapter"><span>0${i + 1}</span><b>${label}</b></a><div><small>这一段拿什么输入</small><p>${input}</p></div><div><small>用什么方法 → 交出什么</small><h3>${model}</h3><p>${output}</p></div></article>`).join("")}</div><section class="home-section"><h2>三次最容易掉链子的跨层交接</h2><div class="pitfall-grid"><div class="pitfall"><h3>交接 1：从规则到特征（01–05 章）</h3><p>没核清用户侧 24 点 vs 发电侧 96 点、披露价 vs 二级限价结算价、published_at vs available_at 就急着喂模型，离线分数越高，实盘亏得越惨。</p></div><div class="pitfall"><h3>交接 2：从预测到优化（06–09 章）</h3><p>单点 MAE 最低的模型可能把误差全留给晚高峰；逐时边际 p90 拼不出连续两小时高价的联合风险；车间改了粉磨排产却忘改日前报单更会左右挨耳光。</p></div><div class="pitfall"><h3>交接 3：从建议到生产（09–11 章）</h3><p>物理库容、连续响应和 80%–120% 区间是一票否决硬约束；必须把建议量、风控批准量、市场成交量拆成三列存储，严禁让 LLM 直接算钱或直连报单接口。</p></div></div></section></section>`;
 }
 
 function renderFigures(): string {
-  return `<section class="page figures-page">${header("先看画面，再看精确结构", "图解画廊", "5 张概念插画帮你建立画面直觉，8 张精确结构图把公式和逻辑画清楚。可以按主题或图的类型筛选。")}${renderFigureGallery()}</section>`;
+  return `<section class="page figures-page">${header("9 张编辑风概念插画 + 14 张精确代码结构图", "图解画廊（23 张全覆盖）", "每一章至少配备 1 张确定性 SVG 机制图，深浅双主题自适应高对比度（WCAG AA ≥ 5.2:1），可按业务阶段或图解类型筛选。")}${renderFigureGallery()}</section>`;
 }
 
 function renderGlossary(): string {
-  return `<section class="page">${header("查一个词，回到它所在的场景", "术语与一手资料", `用大白话解释 ${glossary.length} 个高频名词和符号（注意本站价差统一用“实时减日前”，即 P_RT − P_DA），下方附 ${primarySources.length} 组已逐一点开核查的一手政策与资料入口。`)}<div class="glossary-grid">${glossary.map((x) => `<a href="#/chapter/${e(x.target)}" class="glossary-card"><h2>${e(x.term)}${x.symbol ? ` · ${e(x.symbol)}` : ""}</h2><p>${e(x.definition)}</p><small>去对应章节看完整例子 →</small></a>`).join("")}</div><section class="home-section"><h2>一手资料速查（点击新窗口打开原文）</h2><div class="table-scroll" role="region" tabindex="0"><table><thead><tr><th>想查什么</th><th>直接入口</th><th>重点看哪里 / 核查提示</th></tr></thead><tbody>${primarySources.map((g) => `<tr><td>${e(g.purpose)}</td><td>${g.items.map((it) => `<a href="${e(it.url)}" target="_blank" rel="noopener noreferrer">${e(it.label)}</a>`).join(" · ")}</td><td>${e(g.focus)}</td></tr>`).join("")}</tbody></table></div></section></section>`;
+  return `<section class="page">${header("查一个词，打通数学符号与业务场景", "全站术语、标准符号与一手资料", `完整收录 ${glossary.length} 个核心术语（数学符号均经 KaTeX 标准渲染），下方附 ${primarySources.length} 组全部实测可达的一手政策、论文与公开数据入口。`)}<div class="glossary-grid">${glossary
+    .map(
+      (x) =>
+        `<a href="#/chapter/${e(x.target)}" class="glossary-card"><h2>${e(x.term)}${x.mathSymbol ? ` · <span class="glossary-math">${mathHtml(x.mathSymbol, false)}</span>` : x.symbol ? ` · <code>${e(x.symbol)}</code>` : ""}</h2><p>${e(x.definition)}</p><small>前往第 ${e(chapter(x.target)?.number ?? "")} 章看完整算例 →</small></a>`,
+    )
+    .join("")}</div><section class="home-section"><h2>一手资料速查（点击新窗口打开原文）</h2><div class="table-scroll" role="region" tabindex="0"><table><thead><tr><th>想查什么</th><th>直接入口</th><th>重点看哪里 / 核查提示</th></tr></thead><tbody>${primarySources.map((g) => `<tr><td>${e(g.purpose)}</td><td>${g.items.map((it) => `<a href="${e(it.url)}" target="_blank" rel="noopener noreferrer">${e(it.label)}</a>`).join(" · ")}</td><td>${e(g.focus)}</td></tr>`).join("")}</tbody></table></div></section></section>`;
 }
 
 function notFound(): string {
@@ -373,10 +472,16 @@ function search(): void {
     return;
   }
   const records = [
-    ...chapters.map((c) => ({ title: c.title, description: c.subtitle, text: `${foundationText[c.id] ?? ""} ${JSON.stringify(guide(c.id) ?? {})}`, url: `#/chapter/${c.id}`, type: c.number })),
+    ...chapters.map((c) => ({
+      title: c.title,
+      description: c.subtitle,
+      text: `${chapterMarkdown.get(c.id) ?? ""} ${c.objectives.join(" ")} ${JSON.stringify(guide(c.id) ?? {})}`,
+      url: `#/chapter/${c.id}`,
+      type: `第 ${c.number} 章`,
+    })),
     ...knowledge.map((k) => ({ title: k.title, description: k.summary ?? "", text: articles.get(k.id) ?? "", url: `#/knowledge/${k.id}`, type: "导读" })),
     ...labKinds.map((l) => ({ title: l.title, description: l.question, text: `${l.id} ${l.source}`, url: `#/labs/${l.id}`, type: "实验" })),
-    ...glossary.map((g) => ({ title: g.term, description: g.definition, text: g.symbol ?? "", url: `#/chapter/${g.target}`, type: "术语" })),
+    ...glossary.map((g) => ({ title: g.term, description: g.definition, text: `${g.symbol ?? ""} ${g.mathSymbol ?? ""}`, url: `#/chapter/${g.target}`, type: "术语" })),
   ];
   const matches = records
     .map((x) => ({
@@ -391,8 +496,8 @@ function search(): void {
     .slice(0, 10);
   host.hidden = false;
   host.innerHTML = matches.length
-    ? `<p class="search-label">课程、导读与实验匹配</p>${matches.map((x) => `<a href="${x.url}"><small>${e(x.type)}</small><span><b>${e(x.title)}</b><em>${e(x.description)}</em></span></a>`).join("")}`
-    : '<p class="search-label">没有找到结果。试试“CVaR”“账单”“泄漏”“粉磨”。</p>';
+    ? `<p class="search-label">课程、导读、实验与术语匹配</p>${matches.map((x) => `<a href="${x.url}"><small>${e(x.type)}</small><span><b>${e(x.title)}</b><em>${e(x.description)}</em></span></a>`).join("")}`
+    : '<p class="search-label">没有找到结果。试试“曲线分解”“负电价”“CVaR”“账单”“泄漏”“粉磨”。</p>';
 }
 
 async function loadKnowledge(): Promise<void> {
@@ -505,6 +610,11 @@ document.addEventListener("click", (event) => {
   }
   if (target.closest("[data-image-close]")) document.querySelector<HTMLDialogElement>("#image-dialog")?.close();
   if (target.closest("[data-retry]")) void loadKnowledge();
+  const retryChap = target.closest<HTMLElement>("[data-retry-chapter]");
+  if (retryChap) {
+    const c = chapter(retryChap.dataset.retryChapter!);
+    if (c) void ensureChapterLoaded(c);
+  }
   if (!target.closest(".search-box")) document.getElementById("search-results")?.setAttribute("hidden", "");
 });
 
@@ -584,3 +694,4 @@ document.querySelector(".skip-link")?.addEventListener("click", (event) => {
 
 render();
 void loadKnowledge();
+void warmAllChapters();

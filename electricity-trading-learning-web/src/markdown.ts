@@ -75,7 +75,14 @@ export function markdown(raw: string): string {
       ? DOMPurify
       : DOMPurify(globalThis.window as unknown as Parameters<typeof DOMPurify>[0]);
   let html = purifier.sanitize(rawHtml, {
-    ADD_ATTR: ["data-formula", "target", "rel"],
+    ADD_ATTR: [
+      "data-formula",
+      "data-embed-figure",
+      "data-embed-lab",
+      "target",
+      "rel",
+      "open",
+    ],
     FORBID_TAGS: ["style", "iframe", "form"],
   });
   html = html.replace(
@@ -103,7 +110,7 @@ export function decorateReading(root: HTMLElement): void {
       if (img.closest("button") || img.classList.contains("no-zoom")) return;
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "image-zoom";
+      button.className = "image-zoom is-raster-paper";
       button.dataset.image = img.getAttribute("src") ?? "";
       button.dataset.caption = img.alt;
       button.setAttribute("aria-label", `放大图片：${img.alt}`);

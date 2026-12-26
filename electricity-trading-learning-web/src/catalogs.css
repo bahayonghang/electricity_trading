@@ -220,7 +220,7 @@
   aspect-ratio: 16 / 10;
   max-height: 220px;
   padding: 10px;
-  background: #f7f5f0;
+  background: var(--gv-paper);
   border: 0;
   border-bottom: 1px solid var(--border);
   cursor: zoom-in;
@@ -241,10 +241,10 @@
   align-items: center;
   gap: 4px;
   padding: 4px 7px;
-  border: 1px solid #ded8ce;
+  border: 1px solid var(--border);
   border-radius: 5px;
-  background: #fffefaee;
-  color: #53483e;
+  background: var(--surface);
+  color: var(--text);
   font-size: 10px;
 }
 .gallery-card-meta {
