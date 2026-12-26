@@ -448,3 +448,25 @@
     padding-inline: 1rem;
   }
 }
+
+.pt-equation-math {
+  font-size: 0.96rem;
+  line-height: 1.75;
+  color: var(--text);
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.inline-fix-btn {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.inline-fix-btn:hover {
+  background: var(--accent-soft);
+}
