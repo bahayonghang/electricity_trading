@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var saved = localStorage.getItem("pt-learning-preferences-v1");
+        var theme = saved ? JSON.parse(saved).theme : null;
+        if (theme === "light" || theme === "dark") {
+          document.querySelector('meta[name="color-scheme"]').content = theme;
+          document.documentElement.dataset.theme = theme;
+        } else if (matchMedia("(prefers-color-scheme: dark)").matches) {
+          document.documentElement.dataset.theme = "dark";
+        } else {
+          document.documentElement.dataset.theme = "light";
+        }
+      } catch (e) {}
+    </script>
+    <meta name="theme-color" content="#f7f5f0" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./images/brand/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./images/brand/apple-touch-icon.png" />
+    <meta
+      name="description"
+      content="电力交易与工业时序大模型案例式学习网站：从一笔账、时间截止防泄漏到 CVaR 购电、粉磨移峰与储能策略。"
+    />
+    <title>Power Trading Learning · 从一笔账到一套策略</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">跳到主要内容</a>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
