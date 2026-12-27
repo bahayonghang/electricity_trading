@@ -54,6 +54,8 @@ $$\operatorname{PSI} = (0.30 - 0.50)\ln(0.30/0.50) + (0.70 - 0.50)\ln(0.70/0.50)
 2. **严守国家发改委 2024 年第 20 号令第 16 条合规底线**：技术支持系统严禁为多家独立经营主体提供突破市场反垄断边界的横向串通或集中统一报价服务，多租户数据与策略工作区必须物理/逻辑严格隔离。
 3. **LLM 绝不算钱、绝不直连交易报单接口**：通用大语言模型（LLM）在电力交易工作台里**只允许干三件事**——① 检索政策细则条款并附原文页码出处；② 把结构化归因报表翻译成自然语言周报草稿；③ 辅助生成 SQL / 代码交由人类审查。**一切电费计算、时间窗过滤、CVaR/MILP 寻优与报单越限拦截，100% 必须由带单元测试的确定性数值代码执行，且最终报单必须经授权交易员人工确认。**
 
+**函数或结构定义 · 需要另传业务输入**
+
 ```python
 import numpy as np
 from scipy.stats import binom
@@ -68,8 +70,8 @@ def rolling_conformal_interval_adjust(
     """第 2 层轻量更新：基于近期滚动窗口计算对称保形校准边距 delta（无需重训模型权重）。"""
     scores = np.maximum(recent_q_low - recent_y_true, recent_y_true - recent_q_high)
     n = len(scores)
-    level = min(np.ceil((n + 1) * target_coverage) / n, 1.0)
-    return float(np.quantile(scores, level, method="higher"))
+    k = int(np.ceil((n + 1) * target_coverage))
+    return float(np.sort(scores)[k - 1]) if 1 <= k <= n else float("inf")
 
 
 def audit_coverage_and_psi(hits: int, total: int, p_base: list[float], q_recent: list[float]) -> dict[str, float]:

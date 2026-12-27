@@ -45,6 +45,8 @@ chapter: asof-cutoff
 
 下面这套零私有依赖代码可以直接拷进你的 Python 算法仓库（配合公开基准库如 [EPF Toolbox](https://github.com/jeslago/epftoolbox) 或 [Nixtla StatsForecast](https://github.com/Nixtla/statsforecast) 使用），在每次 `git push` 时自动守护整条特征与推理流水线：
 
+**可独立运行 · 先安装片段中导入的第三方库**
+
 ```python
 from copy import deepcopy
 from dataclasses import dataclass
@@ -72,7 +74,7 @@ def reference_pipeline(records: list[AppendRecord], decision_at: datetime) -> di
     latest_by_key: dict[str, AppendRecord] = {}
     for r in visible:
         prev = latest_by_key.get(r.key)
-        if prev is None or (r.available_at, r.version) > (prev.available_at, prev.version):
+        if prev is None or (r.version, r.available_at) > (prev.version, prev.available_at):
             latest_by_key[r.key] = r
 
     temp = latest_by_key["nwp_d_18h"].value

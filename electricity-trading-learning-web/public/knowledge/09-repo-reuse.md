@@ -38,7 +38,7 @@ chapter: audit-replay
 ### 第二阶段（第 3～4 周）：国际/国内权威公开观测市场数据 —— 专测时区、夏令时、缺失值与多表拼接
 当结算与优化内核在合成集上 100% 跑通后，第二步接入完全公开合法的真实电网运行数据集，锤炼数据工程脏活处理能力：
 - **推荐公开数据源**：
-  - **[NYISO 公开市场数据门户（MIS）](https://mis.nyiso.com/public/menu.htm)**：包含逐区域（如 `CAPITL` PTID `61757`）日前小时级 LBMP（[2026-12-15 DA 表](https://mis.nyiso.com/public/htm/damlbmp/20261215damlbmp_zone.htm)）、实时 5 分钟/小时级 LBMP（[2026-12-15 RT 表](https://mis.nyiso.com/public/htm/rtlbmp/20261215rtlbmp_zone.htm)）及负荷预测历史存档；
+  - **[NYISO 公开市场数据门户（MIS）](https://mis.nyiso.com/public/menu.htm)**：包含逐区域（如 `CAPITL` PTID `61757`）日前小时级 LBMP（[2026-12-15 DA 表](https://mis.nyiso.com/public/csv/damlbmp/20261201damlbmp_zone_csv.zip)）、实时 5 分钟/小时级 LBMP（[2026-12-15 RT 表](https://mis.nyiso.com/public/csv/rtlbmp/20261201rtlbmp_zone_csv.zip)）及负荷预测历史存档；
   - **EPF Toolbox 附带公开五市场数年基准集**（NP、PJM、BE、FR、DE）：适合一键复现 LEAR 与 Chronos-2 同快照多年度滚动回测。
 - **本阶段必测的三大工程硬骨头**：
   1. **严禁跨区域/跨节点混拼**：电价是哪个 Zone / PTID，负荷与气象就必须严格锁定同一个地理分区，绝不能拿 A 州气象配 B 州节点电价；
@@ -53,6 +53,8 @@ chapter: audit-replay
 ## 3. 工程工具链自检脚本（`uv` + `ruff` 现代 Python 规范）
 
 在团队协作中，统一使用 **`uv`**（锁死 `.python-version`、`pyproject.toml` 与确定性依赖解析）与 **`ruff`**（毫秒级代码规范、类型导入与潜在未使用变量静态检查）管理 Python 工程，确保任何同事克隆仓库后只需一条命令即可 100% 复现全部对账结果：
+
+**函数或结构定义 · 需要另传业务输入**
 
 ```python
 from dataclasses import dataclass

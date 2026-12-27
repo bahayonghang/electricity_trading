@@ -33,7 +33,7 @@ $$\frac{\partial}{\partial q} \mathbb{E}\bigl[L_\tau(Y, q)\bigr] = -\tau \int_{q
 2. **平均区间宽度（Sharpness / MPIW）**：在覆盖率达标的前提下，区间越窄（越锐利）信息量越高。
 3. **连续分级概率评分（CRPS，严格恰当评分规则 Strictly Proper Scoring Rule）**：对全部分位点积分，既惩罚中心偏离，也惩罚区间虚胖。当模型输出 $M$ 条等权情景样本 $\{x_1, \dots, x_M\}$、真实观测为 $y$ 时，离散 CRPS 有极其优雅的闭式计算式：
 
-$$\operatorname{CRPS}\bigl(\{x_m\}_{m=1}^M, y\bigr) = \underbrace{\frac{1}{M}\sum_{m=1}^{M} |x_m - y|}_{\text{样本到真值的平均距离（准确度）}} - \underbrace{\frac{1}{2M^2}\sum_{m=1}^{M}\sum_{k=1}^{M} |x_m - x_k|}_{\frac{1}{2} \times \text{情景内部两两平均间距（锐度校准项）}}$$
+$$\operatorname{CRPS}\bigl(\{x_m\}_{m=1}^M, y\bigr) = \underbrace{\frac{1}{M}\sum_{m=1}^{M} |x_m - y|}_{\text{样本到真值的平均距离（准确度）}} - \underbrace{\frac{1}{2M^2}\sum_{m=1}^{M}\sum_{k=1}^{M} |x_m - x_k|}_{\frac{1}{2} \times \text{情景内部两两平均间距（离散距离扣减项）}}$$
 
 利用排序后样本 $x_{(1)} \le \dots \le x_{(M)}$ 的线性时间公式 $\sum_{m,k}|x_m - x_k| = 2\sum_{i=1}^M (2i - M - 1)x_{(i)}$，即使 $M = 1{,}000$ 条轨迹也能在微秒级算完，复杂度从 $\mathcal{O}(M^2)$ 直降到 $\mathcal{O}(M \log M)$。
 
@@ -48,7 +48,8 @@ $$\operatorname{CRPS}\bigl(\{x_m\}_{m=1}^M, y\bigr) = \underbrace{\frac{1}{M}\su
 
 你单独检查 $t_1$ 或 $t_2$ 的任何边际分位数、均值（$300$）、方差、单步 Pinball 损失乃至单步 CRPS——**模型 G 和模型 J 的得分 100% 一模一样！**
 但放进真实业务里结果天差地别：
-- **对 1 小时储能柜**：在模型 J 下，每一条情景里两小时之间都有 $|500 - 100| = 400\text{ 元/MWh}$ 的巨额峰谷差，储能 $100\%$ 稳赚套利；而在模型 G 下，同一天两小时电价永远相等（要么全 100、要么全 500），日内峰谷差恒为 **0**，储能一分钱也赚不到！
+- **先固定动作**。空电池在第一格充 1 MWh、第二格放 1 MWh，忽略损耗。J 两条路径分别赚 400 和亏 400，平均为 0。G 也是 0。
+- **再允许观察后行动**。若首格价格已知且允许当格成交，J 中只在首格 100 时充电，第二格 500 时卖出，其余时候不动，期望收益 200。满电抵负荷是另一个问题，见[第 07 章](#/chapter/quantiles-risk)。
 - **对连续两小时响应的 VPP / 最小开机 2h 的磨机**：两小时**同时遭遇 500 高价**的概率在 G 中是 **$50\%$**，在 J 中是 **$0\%$**；而**至少有一小时撞上 500 高价**的概率在 G 中是 **$50\%$**，在 J 中高达 **$100\%$**！
 
 ### 盲区二：负荷缺口与实时价差的正协方差（155.375 元占风险敞口 91.4%！）
@@ -79,6 +80,8 @@ $$\operatorname{Cov}(g, d) = 170.000 - 14.625 = \mathbf{155.375\text{ 元}}$$
    - 用 TSFM 或分位数 LightGBM 提供每一小时精细的异方差边际分位数函数 $\hat{F}_{t}^{-1}(u)$（准确捕捉明天大风或高温带来的方差膨胀），再用历史秩相关矩阵（Spearman / Schaake Shuffle）把标准正态联合样本映射为相关均匀分布 $(U_{s,1},\dots,U_{s,48})$，最后通过 $\hat{F}_t^{-1}(U_{s,t})$ 逆变换得到既满足最新边际宽度、又保留历史相关结构的联合轨迹。
 3. **路线 C（前沿深度生成）：条件扩散模型 / 流匹配（Conditional Diffusion / Flow Matching）**
    - 以 `as-of` 气象预报、日历与近期历史窗口为条件 $c$，直接在 $\mathbb{R}^{24 \times 2}$ 联合轨迹空间学习条件分布 $p(\mathbf{y}^{\text{load}}, \mathbf{y}^{\text{price}} \mid c)$，适合拥有两年以上高频多节点数据的深度研究阶段，并应使用能量评分（Energy Score）或变差评分（Variogram Score）评估多维相关性保真度。
+
+**函数或结构定义 · 需要另传业务输入**
 
 ```python
 import numpy as np

@@ -96,22 +96,21 @@ def mlt_24h_decomposition(
     shape: str = "flat",
     coal_benchmark_per_mwh: float = 384.4,
 ) -> tuple[list[float], float, float]:
-    """Decompose daily MLT contracts into 24h profile and check Anhui 80%-120% band."""
+    """Decompose daily MLT contracts into 24h profile and illustrate a hypothetical denominator deduction."""
     total_contract = annual_daily_mwh + monthly_daily_mwh
-    if shape == "flat":
-        weights = [1.0] * 24
-    elif shape == "tou":
-        weights = [
-            0.72 if h < 8 else (1.28 if h in {9, 10, 11, 17, 18, 19, 20, 21} else 1.0)
-            for h in range(24)
-        ]
-    elif shape == "solar_dip":
-        weights = [
-            0.55 if 11 <= h <= 14 else (1.32 if 17 <= h <= 21 else 0.96)
-            for h in range(24)
-        ]
-    else:
-        raise ValueError(f"Unknown decomposition shape: {shape}")
+    weights = []
+    for h in range(24):
+        valley = h < 6 or h in (12, 13, 23)
+        peak = 15 <= h < 23
+        if shape == "flat":
+            w = 1.0
+        elif shape == "tou":
+            w = 0.72 if valley else 1.28 if peak else 1.0
+        elif shape in {"solar_dip", "solar-dip"}:
+            w = 0.52 if 11 <= h <= 14 else 1.25 if peak else 0.85 if valley else 1.02
+        else:
+            raise ValueError(shape)
+        weights.append(w)
 
     w_sum = sum(weights)
     hourly_h = [total_contract * w / w_sum for w in weights]
@@ -213,7 +212,7 @@ def latest_asof(
 ) -> ForecastRecord | None:
     """Return latest forecast version satisfying available_at <= cutoff."""
     eligible = [row for row in records if row[0] <= cutoff]
-    return max(eligible, key=lambda row: (row[0], row[1])) if eligible else None
+    return max(eligible, key=lambda row: (row[1], row[0])) if eligible else None
 
 
 def run_verification() -> None:
@@ -333,6 +332,38 @@ def run_verification() -> None:
     late = (parse("2027-01-09T09:35:00+08:00"), 2, 36.0)
     mutated_late = (late[0], late[1], 99.0)
     assert latest_asof([early, late], cutoff) == early
+    moved = (parse("2027-01-09T09:29:00+08:00"), 2, 36.0)
+    assert latest_asof([early, moved], cutoff) == moved
+    profile, _, _ = mlt_24h_decomposition(132, 84, 240, shape="solar-dip")
+    assert [round(profile[i], 4) for i in (12, 18)] == [4.856, 11.6732]
+    assert latest_asof([moved, (cutoff, 1, 32.0)], cutoff) == moved
+    assert settlement(8, 350, 10, 400, 11, 700)[3] == 4300
+    assert settlement(8, 350, 10, 400, 11, 300)[3] == 3900
+    cap = (
+        Decimal("360.79") * Decimal("0.8")
+        + Decimal(372) * Decimal("0.2")
+        + 5
+        + Decimal(372) * Decimal(".016")
+    )
+    assert cap == Decimal("373.984")
+    assert (cap * 38).quantize(Decimal(".01")) == Decimal("14211.39")
+    totals = [0] * 4
+    for i in range(31 * 24):
+        day, h = divmod(i, 24)
+        if day >= 14 and h in (19, 20):
+            band = 0
+        elif 15 <= h < 23:
+            band = 1
+        elif h < 6 or h in (12, 13, 23):
+            band = 3
+        else:
+            band = 2
+        totals[band] += 10
+    assert totals == [340, 2140, 2170, 2790]
+    assert (
+        sum(q * p for q, p in zip(totals, [12072, 10278, 6175, 3167], strict=True))
+        == 48335080
+    )
     assert latest_asof([early, mutated_late], cutoff) == early
     assert latest_asof([late], cutoff) is None
     assert latest_asof([early, late], parse("2027-01-09T09:40:00+08:00")) == late

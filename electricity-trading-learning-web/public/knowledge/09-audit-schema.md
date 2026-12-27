@@ -64,6 +64,8 @@ chapter: audit-replay
 4. **Gate 4 · 同快照确定性可复现（Deterministic Reproducibility）**：给定相同的 `request_id` 与随机种子，半年后重跑容器输出的 `proposed_qty` 最大浮点偏差 $< 10^{-6}\text{ MWh}$。
 5. **Gate 5 · 断数混沌注入安全降级（Graceful Fallback）**：人为拔掉气象协变量或令求解器超时，`09:20` 之前系统能在 3 秒内平稳自动降级至 `G0/G1` 保底安全报单并向值班群发出明确告警。
 
+**函数或结构定义 · 需要另传业务输入**
+
 ```python
 from decimal import Decimal
 
@@ -87,6 +89,8 @@ def attribute_abcd_matrix(c_a: Decimal, c_b: Decimal, c_c: Decimal, c_d: Decimal
 
 把下面这段精简严谨的 SQL DDL 放进你的回放仓库 `schema/001_audit_tables.sql`，从项目第一天起就用数据库外键和 `CHECK` 约束守住零穿越与三数分离底线：
 
+**可执行 DDL · DuckDB**
+
 ```sql
 CREATE TABLE decision_requests (
     request_id        TEXT PRIMARY KEY,
@@ -97,6 +101,7 @@ CREATE TABLE decision_requests (
     decision_at       TIMESTAMPTZ NOT NULL,
     cutoff_at         TIMESTAMPTZ NOT NULL,
     rule_version_id   TEXT NOT NULL,
+    UNIQUE (request_id, decision_at),
     CHECK (decision_at <= cutoff_at)
 );
 
@@ -107,14 +112,15 @@ CREATE TABLE feature_snapshots (
     valid_at          TIMESTAMPTZ NOT NULL,
     published_at      TIMESTAMPTZ NOT NULL,
     available_at      TIMESTAMPTZ NOT NULL,
-    request_cutoff_at TIMESTAMPTZ NOT NULL,
-    source_version    TEXT NOT NULL,
+    request_decision_at TIMESTAMPTZ NOT NULL,
+    source_version    INTEGER NOT NULL,
     val               DOUBLE PRECISION,
     unit              TEXT NOT NULL,
     missing_flag      SMALLINT NOT NULL DEFAULT 0,
     PRIMARY KEY (snapshot_id, feature_name, valid_at),
     -- 内核级防穿越铁闸：入库可见时刻严禁晚于本次请求截止时刻！
-    CHECK (available_at <= request_cutoff_at)
+    FOREIGN KEY (request_id, request_decision_at) REFERENCES decision_requests(request_id, decision_at),
+    CHECK (published_at <= available_at AND available_at <= request_decision_at)
 );
 
 CREATE TABLE issued_forecasts (
@@ -143,6 +149,7 @@ CREATE TABLE policy_decisions (
     valid_at             TIMESTAMPTZ NOT NULL,
     proposed_qty_mwh     NUMERIC(12, 4) NOT NULL, -- 1. 算法原始建议量
     approved_qty_mwh     NUMERIC(12, 4),          -- 2. 交易员审批提交量
+    submitted_qty_mwh    NUMERIC(12, 4),          -- 提交回执
     executed_qty_mwh     NUMERIC(12, 4),          -- 3. 市场出清最终确认量
     override_reason_code TEXT,
     solver_status        TEXT NOT NULL,
@@ -151,6 +158,9 @@ CREATE TABLE policy_decisions (
 
 CREATE TABLE realized_settlements (
     settlement_id     TEXT NOT NULL,
+    request_id        TEXT NOT NULL REFERENCES decision_requests(request_id),
+    revision          INTEGER NOT NULL,
+    label_available_at TIMESTAMPTZ NOT NULL,
     delivery_date     DATE NOT NULL,
     settlement_stage  TEXT NOT NULL,              -- 'DAILY_PRELIM' | 'MONTHLY_FINAL'
     valid_at          TIMESTAMPTZ NOT NULL,
@@ -159,8 +169,8 @@ CREATE TABLE realized_settlements (
     disclosed_price   NUMERIC(12, 4),
     settled_price     NUMERIC(12, 4) NOT NULL,
     amount_cny        NUMERIC(14, 2) NOT NULL,
-    PRIMARY KEY (settlement_id, valid_at, component_id, settlement_stage)
+    PRIMARY KEY (settlement_id, valid_at, component_id, settlement_stage, revision)
 );
 ```
 
-有了这五张只追加表，任何一次历史复盘只需要一条按 `request_id` 关联的只读查询，就能完整重放“当时看见了什么 → 预测了什么 → 建议了多少 → 人工改了多少 → 最终结算了多少钱”的全链路真相。
+**防止连接后金额被乘倍**。先按请求、时段、费用科目和结算阶段筛出在复盘时点已可见的最新修订，再按需要汇总。预测表每小时有多个分位或场景，不能直接同结算表多对多相乘。示例 DDL 保证请求与快照的时点关系，快照批次和预测批次之间的完整引用还需在写入事务中校验。可运行的单时段重放见[第 11 章](#/chapter/audit-replay)和下载包 `market_cases.py`。

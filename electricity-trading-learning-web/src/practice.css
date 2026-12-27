@@ -1,0 +1,135 @@
+[data-practice] {
+  margin: 1.8rem 0;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  background: var(--surface-soft);
+  border-radius: 14px;
+  padding: clamp(14px, 3vw, 28px);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+[data-practice] h3 {
+  margin: 0 0 18px !important;
+  font-size: 1.14rem;
+}
+.practice-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.practice-controls label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.86rem;
+  flex: 1 1 150px;
+  min-width: 0;
+  font-weight: 600;
+}
+.practice-controls :is(input, select) {
+  accent-color: var(--accent);
+  font: inherit;
+  min-width: 0;
+  width: 100%;
+  height: 42px;
+}
+.practice-controls select {
+  background: var(--bg);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0 8px;
+}
+[data-practice] output {
+  display: block;
+  font-size: 0.94rem;
+}
+[data-practice] output small {
+  display: block;
+  color: var(--muted);
+  margin-top: 18px;
+}
+[data-practice] output > strong {
+  display: block;
+  color: var(--accent);
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+}
+[data-practice] output > p {
+  margin: 0.55em 0;
+}
+.practice-table {
+  max-width: 100%;
+  overflow: auto;
+  margin-top: 1em;
+  max-height: 390px;
+}
+.practice-table table {
+  min-width: 100% !important;
+  width: 100%;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+.practice-table thead {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+}
+.practice-table :is(td, th) {
+  text-align: right !important;
+  font-size: 0.86rem;
+}
+.net-chart,
+.power-area {
+  display: flex;
+  align-items: end;
+  height: 150px;
+  border-bottom: 1px solid var(--muted);
+  gap: 1%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 calc(25% - 1px),
+    var(--border) calc(25% - 1px) 25%
+  );
+}
+.net-chart div {
+  flex: 1;
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  display: flex;
+  align-items: end;
+  border-radius: 3px 3px 0 0;
+}
+.power-area span,
+.net-chart i {
+  display: block;
+  width: 100%;
+  background: var(--accent);
+  border-radius: 3px 3px 0 0;
+}
+.power-area {
+  height: 96px;
+  margin: 12px 0;
+  border-left: 1px solid var(--muted);
+}
+.axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+[data-practice] :focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .practice-controls label {
+    flex-basis: 100%;
+  }
+  .practice-table :is(td, th) {
+    padding: 8px;
+  }
+  .practice-table {
+    max-height: 295px;
+  }
+}

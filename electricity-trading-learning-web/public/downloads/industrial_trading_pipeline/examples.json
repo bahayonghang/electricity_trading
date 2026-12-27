@@ -1,0 +1,60 @@
+{
+  "retail": {
+    "rows": [
+      [
+        38,
+        360.79,
+        372
+      ]
+    ],
+    "fee": 5,
+    "benchmark": 372,
+    "cap": 373.984
+  },
+  "curve": {
+    "input": {
+      "prevYearDailyMwh": 240,
+      "annualDailyMwh": 132,
+      "monthlyDailyMwh": 84,
+      "actualDailyMwh": 240,
+      "mechSharePct": 0,
+      "profile": "solar-dip"
+    },
+    "expected": [
+      4.856,
+      11.6732
+    ]
+  },
+  "risk": {
+    "prob": [
+      0.55,
+      0.35,
+      0.1
+    ],
+    "alpha": 0.8,
+    "lambda": 0.105,
+    "continuous": 4019.2,
+    "discrete": 4020.5
+  },
+  "december": {
+    "mwh": [
+      340,
+      2140,
+      2170,
+      2790
+    ],
+    "yuan": 4833508
+  },
+  "bill": {
+    "q": [
+      9,
+      8,
+      10,
+      8
+    ],
+    "cost": 13710,
+    "planA": 13660,
+    "planB": 13330,
+    "actual": 13360
+  }
+}

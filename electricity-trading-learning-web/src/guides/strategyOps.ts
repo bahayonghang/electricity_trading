@@ -30,8 +30,8 @@ export const strategyOpsGuides: ChapterGuide[] = [
         input: "各候选方案的 `(CVaR_α, E[C])` 坐标对与风险厌恶参数 `λ`。",
         operation: "求下包络线 `min_Q (E[C(Q)] + λ·CVaR_α(Q))` 的分段线性转折点 `λ* = ΔE[C] / (−ΔCVaR)`，并用 R–U 线性化交由 LP 求解器自动寻优。",
         output: "完整的下包络切换点序列 `switchPoints` 与对应最优申报区间。",
-        example: "α=0.95 时三点共线，三线共交于 `(λ*≈0.05417, 3,839.17 元)`，越过即从 9 直接跳到 11；α=0.80 时 CVaR 为 `(4425, 4100, 3800)` 呈严格凸折线，出现 `λ₁*=0.1000`（9→10）与 `λ₂*≈0.1083`（10→11），在 `λ=0.105` 处 **10 MWh 严格最优**！",
-        source: { label: "SPO 决策导向优化原论文（arXiv:1402.5481）", url: "https://arxiv.org/abs/1402.5481", section: "线性规划决策边界与转折几何" },
+        example: "α=0.95 时三点共线，三线共交于 `(λ*≈0.05417, 3,839.17 元)`，越过即从 9 直接跳到 11；α=0.80 时 CVaR 为 `(4425, 4100, 3800)` 呈严格凸折线，出现 `λ₁*=0.1000`（9→10）与 `λ₂*≈0.1083`（10→11），在 `λ=0.105` 处 **三个整数中 10 MWh 最优**！",
+        source: { label: "SPO 决策导向优化原论文（arXiv:1710.08005）", url: "https://arxiv.org/abs/1710.08005", section: "线性规划决策边界与转折几何" },
         article: "07-cvar-sp",
       },
       {
@@ -98,7 +98,7 @@ export const strategyOpsGuides: ChapterGuide[] = [
     },
     sources: [
       { label: "储能概率预测经济评价（arXiv:2604.19580）", url: "https://arxiv.org/abs/2604.19580", section: "CVaR 与经济评价" },
-      { label: "SPO 原论文全文（arXiv:1402.5481）", url: "https://arxiv.org/abs/1402.5481", section: "预测与优化衔接" },
+      { label: "SPO 原论文全文（arXiv:1710.08005）", url: "https://arxiv.org/abs/1710.08005", section: "预测与优化衔接" },
       { label: "安徽 2027 年交易方案 52 号文 PDF", url: "https://yuandian.space/policy-originals/anhui-2a4e3f9c2d.pdf", section: "现货偏差与风险防范" },
     ],
   },
@@ -151,7 +151,7 @@ export const strategyOpsGuides: ChapterGuide[] = [
         title: "虚拟电厂（357 号文）同节点聚合与连续履约",
         why: "虚拟电厂不是随便拉几个跨市工厂建个微信群就能报单：节点不对进不了现货，只看平均响应功率不管逐时段连续达标更会直接判违约。",
         input: "发改能源〔2025〕357 号文、安徽 52 号文聚合范围、核定基线曲线与逐时段实测负荷。",
-        operation: "核查售电资质与同一出清节点（安徽按同一 220 kV 供区）聚合硬条件，杜绝同一资源被两家聚合商重复绑定，逐考核时段验证 `R_t ≥ R_req`。",
+        operation: "核查售电资质与同一出清节点原则和经许可的跨节点例外，杜绝同一资源被两家聚合商重复绑定，逐考核时段验证 `R_t ≥ R_req`。",
         output: "合规资源池台账与逐时段连续履约合格判定。",
         example: "基线 10 MW、要求连续 2 小时各压降 ≥1 MW：若第 1 小时实际用 10 MW（响应 0）、第 2 小时用 8 MW（响应 2 MW），虽然两小时均值 1.0 MW，但第 1 小时掉链子直接判定**连续履约失败**。",
         source: { label: "虚拟电厂发展指导意见（发改能源〔2025〕357 号）", url: "https://www.ndrc.gov.cn/xxgk/zcfb/tz/202504/t20250411_1397162_ext.html", section: "资质、同节点聚合与履约考核" },

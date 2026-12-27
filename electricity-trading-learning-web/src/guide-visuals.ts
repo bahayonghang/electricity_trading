@@ -46,7 +46,7 @@ export const diagrams: DiagramDef[] = [
   },
   {
     id: "market-roles-topology",
-    title: "六类经营主体与三大运营机构双轨分工图",
+    title: "六类经营主体与两类市场运营机构及电网企业双轨分工图",
     chapter: "market-roles",
     category: "market",
     kind: "教学结构图",
@@ -230,7 +230,7 @@ export const diagrams: DiagramDef[] = [
       <text x="540" y="84" text-anchor="middle" font-size="10.5" fill="var(--text)">1. 年度签约 ≥ 50%</text>
       <text x="540" y="101" text-anchor="middle" font-size="9.8" fill="var(--muted)">差额补 0.05 元/度保函</text>
       <text x="540" y="128" text-anchor="middle" font-size="10.5" fill="var(--text)">2. 全年净仓 ∈ [80%,120%]</text>
-      <text x="540" y="145" text-anchor="middle" font-size="9.8" fill="var(--muted)">超界按 0.11532 元/度回收</text>
+      <text x="540" y="145" text-anchor="middle" font-size="9.8" fill="var(--muted)">示例按 0.11532 元/度试算</text>
       <text x="540" y="166" text-anchor="middle" font-size="9.8" fill="var(--pt-teal)">（基数先扣机制电量占比）</text>
       <text x="320" y="202" text-anchor="middle" font-size="10.8" fill="var(--muted)">青实线 = 净分解合同曲线 H_t · 橙虚线 = 实际负荷 Q_{A,t} · 差值进入第 04 章现货日前/实时差量结算</text>
     </svg>`,
@@ -309,7 +309,7 @@ export const diagrams: DiagramDef[] = [
       <text x="473" y="46" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--pt-teal)">B. 市场化零售用户（签售电公司套餐）</text>
       <rect x="350" y="58" width="246" height="44" rx="6" fill="var(--pt-teal-soft)" stroke="var(--pt-teal)"/>
       <text x="473" y="77" text-anchor="middle" font-size="11" font-weight="700" fill="var(--pt-teal)">24 时段零售套餐价（固定≤30% + 市场浮动）</text>
-      <text x="473" y="94" text-anchor="middle" font-size="10" fill="var(--text)">受 80/20 加权 + 运营费 + 1.6% 封顶价保护</text>
+      <text x="473" y="94" text-anchor="middle" font-size="10" fill="var(--text)">按量加权 + 费用 + 基准的 1.6%</text>
       <rect x="350" y="108" width="246" height="42" rx="6" fill="var(--surface-soft)" stroke="var(--border)"/>
       <text x="473" y="126" text-anchor="middle" font-size="11" font-weight="650" fill="var(--text)">过网与政策规费照交（口径与左表一致）</text>
       <text x="473" y="142" text-anchor="middle" font-size="9.8" fill="var(--muted)">电度输配 0.0809 + 线损 + 系统运行费 + 基金</text>
@@ -371,14 +371,14 @@ export const diagrams: DiagramDef[] = [
     chapter: "tsfm-benchmark",
     category: "data",
     kind: "教学结构图",
-    summary: "完整画出 Y_hist、X_hist 与截止前已知未来 X_future_asof 如何经 Patch 切块送入时间注意力+组注意力主干，并在底部清晰展示双轨交错的 13 个滑窗块。",
+    summary: "完整画出 Y_hist、X_hist 与截止前已知未来 X_future_asof 如何经 Patch 切块送入时间注意力+组注意力主干，并在底部清晰展示双轨交错的 13 个示意滑窗块（真实配置为 11 块）。",
     readingSteps: [
       "看左侧输入契约：历史目标 Y_hist [32,168,1] 与历史协变量 X_hist [32,168,C_h] 拼接可见未来 X_future_asof [32,24,C_f]（未来目标位置加掩码）。",
       "看中部编码器：时间注意力提取单序列跨时段周期，组注意力在负荷/电价与气象预报通道间交换信息，输出经 sinh 逆缩放还原回 MWh 或元/MWh。",
       "看底部双层错位轨道：168h 按窗长 P=24、步长 S=12 切分，奇偶分行排开，一眼数清 0–24、12–36 … 144–168 共 (168−24)/12 + 1 = 13 个 Patch。",
     ],
     takeaway: "缩放器只能在训练窗口拟合；绝不允许把明天真实天气观测塞进 X_future_asof 冒充预报。",
-    svg: `<svg viewBox="0 0 640 226" role="img" aria-label="Chronos-2 输入张量、组注意力与 13 个滑窗 Patch 结构图">
+    svg: `<svg viewBox="0 0 640 226" role="img" aria-label="教学模型输入张量、组注意力与 13 个滑窗 Patch 结构图">
       <rect x="20" y="22" width="164" height="44" rx="7" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
       <text x="102" y="41" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">Y_hist [32, 168, 1]</text>
       <text x="102" y="57" text-anchor="middle" font-size="9.8" fill="var(--muted)">已披露历史负荷/电价</text>

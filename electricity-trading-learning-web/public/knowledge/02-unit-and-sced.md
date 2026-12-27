@@ -88,6 +88,8 @@ $$\text{LMP}_i = \underbrace{\lambda_{\text{ref}}}_{\text{系统能量分量}} -
 
 ## 5. 可直接运行的 `SciPy HiGHS` 原对偶 LMP 求解核验模板
 
+**可独立运行 · 先安装片段中导入的第三方库**
+
 ```python
 import numpy as np
 from scipy.optimize import linprog

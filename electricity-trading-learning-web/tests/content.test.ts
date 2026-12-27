@@ -17,9 +17,9 @@ import katex from "katex";
 
 const rootUrl = new URL("../", import.meta.url);
 
-test("chapters, 5 stages, legacy aliases, 52 glossary items and 5 guides are complete", () => {
-  assert.equal(chapters.length, 14);
-  assert.equal(chapterGroups.length, 5);
+test("chapters, groups, legacy aliases, glossary and guides are complete", () => {
+  for(const id of ["meter","grid","economics","market-roles","nodal-pricing","mid-long-term","settlement-bill","asof-cutoff","tsfm-benchmark","quantiles-risk","cvar-procurement","industrial-flex","drift-ops","audit-replay","python-lab","roadmap-week1","answers-sources","industry-outlook","research-lab"])assert.ok(chapters.some(c=>c.id===id),id);
+  assert.equal(new Set(chapters.map(c=>c.id)).size,chapters.length);
   const groupedIds = chapterGroups.flatMap((g) => g.ids);
   assert.deepEqual(new Set(groupedIds), new Set(chapters.map((c) => c.id)));
   assert.equal(groupedIds.length, chapters.length);
@@ -78,7 +78,7 @@ test("all 16 knowledge markdown files exist, have valid frontmatter and valid Ka
   }
 });
 
-test("all 14 chapter markdown files render valid KaTeX math expressions", () => {
+test("all chapter markdown files render valid KaTeX math expressions", () => {
   for (const ch of chapters) {
     const raw = readFileSync(fileURLToPath(new URL(`public/chapters/${ch.file}`, rootUrl)), "utf8");
     for (const expr of extractMath(raw)) {

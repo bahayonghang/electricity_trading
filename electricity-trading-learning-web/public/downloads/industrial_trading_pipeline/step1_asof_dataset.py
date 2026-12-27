@@ -34,6 +34,7 @@ class DailyMarketTruth:
     da_price: np.ndarray  # [D, 24] CNY/MWh day-ahead clearing price
     rt_price: np.ndarray  # [D, 24] CNY/MWh real-time clearing price
     revisions: list[WeatherRevision]
+    observed_min: np.ndarray  # Conservative joint release of load, DA and RT labels
 
 
 def generate_synthetic_market(n_days: int = 90, seed: int = 2027) -> DailyMarketTruth:
@@ -44,7 +45,7 @@ def generate_synthetic_market(n_days: int = 90, seed: int = 2027) -> DailyMarket
     is_weekend = (days % 7) >= 5
 
     # Diurnal temperature + multi-day heatwave episodes
-    diurnal_temp = -4.5 * np.cos(2.0 * np.pi * (hours - 14.0) / 24.0)
+    diurnal_temp = 4.5 * np.cos(2.0 * np.pi * (hours - 14.0) / 24.0)
     seasonal_trend = 26.0 + 6.5 * np.sin(2.0 * np.pi * days / 30.0)
     heatwave = np.where((days % 15) >= 12, 5.5, 0.0)
     true_temp = (
@@ -89,7 +90,7 @@ def generate_synthetic_market(n_days: int = 90, seed: int = 2027) -> DailyMarket
     rt_spread = (
         -12.0
         + common_spike
-        + 18.0 * (rigid_load_mwh - np.mean(rigid_load_mwh, axis=0, keepdims=True))
+        + 18.0 * (rigid_load_mwh - 9.4)
         + rng.normal(0.0, 32.0, size=(n_days, 24))
     )
     rt_price = np.clip(da_price + rt_spread, -40.0, 1350.0)
@@ -146,6 +147,7 @@ def generate_synthetic_market(n_days: int = 90, seed: int = 2027) -> DailyMarket
         da_price=da_price,
         rt_price=rt_price,
         revisions=revisions,
+        observed_min=days[:, None] * 1440 + np.arange(24)[None, :] * 60 + 120,
     )
 
 
@@ -160,20 +162,20 @@ def extract_asof_weather_matrix(
     cutoff_hhmm: tuple[int, int] = (9, 30),
 ) -> tuple[np.ndarray, int]:
     """Perform strict available_min <= decision_cutoff as-of join for each target_day."""
-    out = np.zeros((n_days, 24), dtype=float)
+    out = np.full((n_days, 24), np.nan)
     best_key: dict[tuple[int, int], tuple[int, int]] = {}
     cutoffs = {d: decision_cutoff_minute(d, cutoff_hhmm) for d in range(n_days)}
 
     for rec in revisions:
         gate = cutoffs[rec.target_day]
-        if rec.available_min <= gate:
+        if rec.published_min <= rec.available_min <= gate:
             k = (rec.target_day, rec.hour)
-            rank = (rec.available_min, rec.version)
+            rank = (rec.version, rec.available_min)
             if k not in best_key or rank > best_key[k]:
                 best_key[k] = rank
                 out[rec.target_day, rec.hour] = rec.temp_c
 
-    v2_adopted_days = sum(1 for d in range(n_days) if best_key.get((d, 0), (0, 0))[1] == 2)
+    v2_adopted_days = sum(1 for d in range(n_days) if best_key.get((d, 0), (0, 0))[0] == 2)
     return out, v2_adopted_days
 
 

@@ -2,38 +2,37 @@
 id: python-lab
 number: "12"
 stage: "五、实战与通关"
-title: "Python 全栈实战工坊：从零依赖对账尺到 24h 预测+MILP 流水线"
-summary: "提供两级可运行 Python 工程代码：第 1 层零依赖标准库对账尺复算全书核心算例；第 2 层用 uv + ruff + SciPy HiGHS 跑通 90 天 as-of 预测、200 条联合情景与 24h CVaR+粉磨储能联合 MILP！"
+title: "用 Python 复算与回放"
+summary: "从独立脚本到可下载的模拟工厂，分步运行公开电价、真实模型和日内排产实验。"
 ---
 
 <div class="intuition-card">
 <span class="eyebrow">第 1 层 · 3 分钟直觉速通卡</span>
-<h3>纸上公式全看懂了，真打开编辑器写工业级电力交易代码，第一步该建什么模块、用什么求解器？</h3>
+<h3>从哪一行开始检查代码算出的金额？</h3>
 <p>只跑百来行算术加减法不够应付工业落地，但一上来就堆几万行重型框架又会把核心公式淹没。因此本章为你准备了<strong>双层递进式 Python 实战工坊</strong>（全面遵循现代 Python <code>uv</code> 环境管理与 <code>ruff</code> 代码规范）：</p>
 <ul>
   <li><strong>第 1 层：零依赖标准库对账尺（<code>power_market_lab.py</code>）</strong>：无需安装任何第三方包，带完整类型注解（Type Hints）与可导入纯函数，1 秒钟自动断言核对全书两区精确 LP、24h 中长期曲线分解、13,710 元账单、NYISO <code>Decimal</code> 精确十进制、CVaR 双切换点、粉磨排产与 <code>as-of</code> 变形测试。</li>
-  <li><strong>第 2 层：工业级 24h 预测→联合情景→MILP 工程包（<code>industrial_trading_pipeline.zip</code>）</strong>：自带 <code>pyproject.toml</code>，一条 <code>uv run python run_all.py</code> 命令顺序跑通 90 天带入库延迟快照构造、Seasonal/LEAR/分位数回归预测、$S=200$ 条配对残差块联合情景生成，并调用 <strong><code>scipy.optimize.milp</code>（内置 C++ HiGHS 求解器）</strong> 联合解出 24h 日前申报量、水泥粉磨启停与储能充放电计划，最后直接打印 A/B/C/D 归因与三张成绩单！</li>
+  <li>第 2 层在模拟工厂做时间冻结、负荷预测、情景抽样和 24 小时排产。公开电价、真实预训练模型和研究选修另有独立命令。</li>
 </ul>
 </div>
 
 <div data-embed-figure="python-pipeline-arch"></div>
 
-## 12.1 环境与工具链规范：用 `uv` 与 `ruff` 跑通双层实验
+## 12.1 从一张小票开始
 
-推荐使用现代极速 Python 工具链 **`uv`**（零手动建虚拟环境烦恼，严格锁版本）与 **`ruff`**（毫秒级代码静态检查与格式化）：
+无需编程时，先在[电表课](#/chapter/meter)核对 4300 元，回到[采购练习](#/chapter/cvar-procurement)切换连续与整数。要核对程序，在本页下载独立脚本和 ZIP。下列命令在各自所在目录执行。安装 Python 3.11 及 uv 后，首次运行会获取所需依赖。
 
 ```bash
-# 1. 运行第 1 层零依赖标准库对账尺（支持 uv / python3 / Windows py -3）
-uv run python power_market_lab.py
-
-# 2. 解压并一键运行第 2 层工业级 24h 预测+MILP 全栈流水线
-unzip industrial_trading_pipeline.zip -d industrial_trading_pipeline
-cd industrial_trading_pipeline
-uv run python run_all.py
-
-# 3. 运行 ruff 静态规范与质量门禁检查
-uvx ruff check .
+python power_market_lab.py
+python -m zipfile -e industrial_trading_pipeline.zip lab
+cd lab/industrial_trading_pipeline
+uv run python -m unittest discover
+uv run python market_cases.py
+uv run python run_all.py --days 1 --report one.json
+uv run python run_all.py --report full.json
 ```
+
+`--days` 仅限制结算回放的交付日数。输入始终生成 90 天，预测报告仍含 20 天，首日不会因随机样本长度改变。
 
 ## 12.2 第 1 层解剖：`power_market_lab.py` 八大核验模块与预期终端输出
 
@@ -63,14 +62,17 @@ All checks passed.
 
 ## 12.3 第 2 层解剖：`industrial_trading_pipeline` 四步全栈流水线（`SciPy HiGHS` 实战）
 
-点击本页下方第二个下载按钮获取 `industrial_trading_pipeline.zip`，里面是一套结构极度清爽、没有任何黑盒包装的工业级四步代码（总计约 420 行纯干货 Python，仅依赖科学计算底座 `numpy` 与 `scipy >= 1.11` 内置的 `HiGHS` 线性/混合整数求解器，并预留 `chronos-forecasting` / `lightgbm` 扩展钩子）：
+点击本页下方第二个下载按钮获取 `industrial_trading_pipeline.zip`，里面是一套结构极度清爽、没有任何黑盒包装的教学四步代码（总计约 420 行纯干货 Python，仅依赖科学计算底座 `numpy` 与 `scipy >= 1.11` 内置的 `HiGHS` 线性/混合整数求解器，并预留 `chronos-forecasting` / `lightgbm` 扩展钩子）：
 
-| 脚本文件 | 对应教程章节 | 核心算法与实现的硬核功能 |
+| 脚本文件 | 对应教程章节 | 核心算法与实现的进阶功能 |
 | :--- | :---: | :--- |
-| **`step1_asof_dataset.py`** | 第 05 章 | 生成江淮水泥 90 天（2,160 小时）带多版本发布与随机入库延迟的 `NWP 气象 + 光伏 + 负荷 + 日前/实时电价` 追加日志表；实现严格 `asof_snapshot(decision_at)`，并自动运行**双向变形防泄漏断言（篡改晚到预报 +999℃ 特征矩阵范数差严格为 0.0）** |
-| **`step2_forecast_benchmark.py`** | 第 06 章 | 在完全相同的滚动 `as-of` 快照上同台评测：① **Seasonal Naive**；② **LEAR（基于 `scipy.optimize.linprog` 实现精确 L1 正则自回归）**；③ **Pinball 分位数线性规划回归（输出 `q10 / q50 / q90`）**；并附带 `Chronos-2` 零样本接入接口函数 |
-| **`step3_joint_scenarios.py`** | 第 07 章 | 利用历史验证期**同气象分型 24h 配对残差块（Paired 24h Residual Blocks）**，围绕明日点预测生成 $S = 200$ 条保留日内自相关与“高温→高负荷+高实时电价”正协方差的 24h 联合轨迹，输出精确 CRPS、80% 覆盖率与协方差矩阵 |
-| **`step4_cvar_flex_milp.py`** | 第 08、09、11 章 | **全书皇冠模块**！将 24h 中长期分解持仓 $H_t$、$S=200$ 条联合情景的 CVaR 辅助变量 $z_s$、水泥球磨机 24h 二元启停 $x_t$/启动 $u_t$/料仓 $[0, 160]\text{ t}$ 状态约束、储能双向效率 $\eta=0.9$ 与防同时充放二元互斥约束装入同一个 `scipy.optimize.milp` 矩阵，毫秒级求得全局最优解，并在终端输出 **A/B/C/D 四组单变量归因表与三张验收成绩单**！ |
+|`step1_asof_dataset.py`|05|生成 90 天合成行情，按发布时间、可见时间、版本选择，检查双向变形|
+|`step2_forecast_benchmark.py`|06|季节朴素、带 L1 惩罚的 LAD 和分位回归。可选 Chronos-2 保留原始输出|
+|`step3_joint_scenarios.py`|07|用 34 个留出日配对抽样负荷和价差，加小扰动。200 条样本仍只有 34 个来源日|
+|`step4_cvar_flex_milp.py`|08–11|一次决定全天的申报、开机和储能。逐时回收进入每个情景及独立账单|
+|`forecast_lab.py`|06|另跑欧洲公开电价与合成多目标，含标准 LEAR 特征和可选真实权重|
+|`market_cases.py`|08–11|核对买卖双方、风险解、回退、五表重放和毕业题|
+|`research_lab.py`|16|六个研究问题及可证伪的对照|
 
 ### 核心代码切片：看 `step4_cvar_flex_milp.py` 如何把“排产 + 储能 + CVaR 报单”装进同一个 MILP
 
@@ -84,13 +86,36 @@ All checks passed.
 
 $$Q_{A,t}^{(s)}(\mathbf{x}, \mathbf{p}_{\text{chg}}, \mathbf{p}_{\text{dis}}) = L_{\text{rigid},t}^{(s)} + 2.0 x_t + p_{\text{chg},t} - p_{\text{dis},t}$$
 
-把它直接代入情景总成本 $C_s \le \eta + z_s$ 的线性不等式行里，HiGHS 求解器在 **不到 50 毫秒**内就能同时算出最优排产 $\mathbf{x}^*$、最优储能充放 $(\mathbf{p}_{\text{chg}}^*, \mathbf{p}_{\text{dis}}^*)$ 和完全匹配的日前申报曲线 $\mathbf{Q}_{\text{DA}}^*$！
+每天的混合整数线性规划同时选择上述动作。另为每个时段和情景添加非负回收费用变量，约束其覆盖带外获利。均值与 90% 尾部平均成本使用同一组情景账。风险系数 0.25，申报 0–20 MWh，采用课堂逐小时取正，启动和放电折旧作为运营成本。到时限回退到预先验证的固定排产，其他求解错误显式报错。输出的实绩金额不含风险惩罚项。
+
+### 20 天逐笔复核
+
+种子 2027，Python 3.11.12、NumPy 2.4.6、SciPy 1.17.1。第 70 至 89 日，每天固定期末库存和储能状态。A、B 固定排产，C、D 联合优化。A、C 用季节预测，B、D 用 LAD。不能把以下数字当作预训练模型收益。
+
+|情景数|A|B|C|D|A−D|
+|---:|---:|---:|---:|---:|---:|
+|50|1738206.99|1729696.41|1700049.53|1686489.00|51717.99|
+|200|1738206.99|1729696.41|1700664.38|1684953.96|53253.03|
+
+200 条时交互 7199.85 元，负荷 CRPS 0.398 MWh，80% 区间覆盖约 76.2%。两次都无硬约束违规或超时回退。40 次求解用时因设备而异，限时每次 30 秒。不同规模下抽样轨迹会变化，不能据此断定抽样越多越便宜。
+
+下载包内 `replay-example.json` 的 `days[0].hourly_D` 给出 24 条量、价、合同、日前、实时、回收和运营费用。逐格把后五项相加，再逐日相加。对照 `days[0].D`，绝对容差 $10^{-6}$ 元，最后才显示到分。`forecast-example.json` 保存独立预测实验的逐日误差与原始分位。
+
+### 第一日的分栏账单
+
+以下为组 D 第 70 日，金额按元展示四位小数。先按小时用实际结算价算出三段费用，再独立验证运营费用。下面的小计只做复核，不要把其他假设下的 13,710 元加进来。
+
+|合同款|日前差量款|实时差量款|教学逐时回收|运营费用|合计到分|
+|---:|---:|---:|---:|---:|---:|
+|72652.8000|34543.3032|−18478.1055|1930.5543|340.0000|90988.55|
+
+若两套代码对不上，先看是日计划不同还是同一计划结算不同。前者查种子、约束和超时，后者查负号、单位、舍入和回收顺序。
 
 ## 12.4 三道必做上机改参实验（学会“只改预期值、不删 `assert`”）
 
 下载下方 `power_market_lab.py` 后，请亲手在本地做三次代码修改并运行验证（对应第 14 章练习 12）：
 
-1. **上机任务 (a) —— 验证 `18:00` 实时价反转临界点**：将四小时账单第 3 行 `18:00` 的实时电价从 `700` 改为 `300`，手动算出新的原计划账单（`13,310`）、模型 A（`13,260`）与策略 B（`13,330`），**更新脚本中的 `assert` 预期数字使其重新绿灯通过**（严禁偷懒注释或删掉 `assert`！）。
+1. **上机任务 (a) —— 验证 `18:00` 实时价反转临界点**：将四小时账单第 3 行 `18:00` 的实时电价从 `700` 改为 `300`，手动算出新的原计划账单（`13,310`）、模型 A（`13,260`）与策略 B（`13,330`），**更新脚本中的 `assert` 预期数字使其重新绿灯通过**（不要注释或删掉 `assert`！）。
 2. **上机任务 (b) —— 验证高温尖峰概率翻倍**：将三情景概率权重从 `(0.55, 0.35, 0.10)` 改为 `(0.45, 0.35, 0.20)`，重算 `Q=9, 10, 11` 的期望电费与切换临界 $\lambda^*$，看看高温概率翻倍后是不是只需要更小的风险厌恶权重 $\lambda$ 就会果断切向 `11 MWh`！
 3. **上机任务 (c) —— 验证早到 6 分钟放行**：将 `late` 预报的 `available_at` 从 `09:35` 改为 `09:29`，验证 `09:30` 的 `latest_asof()` 立刻合法切换到新版 `36.0℃`。
 
@@ -98,14 +123,15 @@ $$Q_{A,t}^{(s)}(\mathbf{x}, \mathbf{p}_{\text{chg}}, \mathbf{p}_{\text{dis}}) = 
 <summary>第 4 层深潜 · 如何将本地开源 Chronos-2 权重无缝接入 step2_forecast_benchmark.py？（点击展开）</summary>
 <div>
 
-默认情况下 `industrial_trading_pipeline` 仅使用 `numpy + scipy` 即可离线跑通全部 4 步；当你在具备 PyTorch（CPU 或 GPU）的工作站上想接入真实的 **Chronos-2** 预训练模型时，只需在工程目录执行：
+默认不下载权重。选择模型实验时，先单独完成无需权重的公开电价基准，再按需获取指定版本的权重。
 
 ```bash
-uv add chronos-forecasting torch
-uv run python run_all.py --enable-chronos2
+uv run --extra study python forecast_lab.py
+uv run --extra study --extra tsfm python forecast_lab.py --tsfm --out models.json
+uv run --extra tsfm python run_all.py --enable-chronos2 --days 1 --report comparison.json
 ```
 
-`step2_forecast_benchmark.py` 内置的 `predict_chronos2_asof()` 适配器会自动把 `step1` 产出的严格 `as-of` 历史窗口 `Y_hist` 与合法未来预报 `X_future_asof` 组装为 Chronos-2 Pipeline 所需的上下文与 `future_covariates` 字典，提取 `[0.1, 0.5, 0.9]` 分位数后直接接入 `step3` 情景生成与 `step4` A/B/C/D 归因成绩单！
+`chronos2_forecast` 以 336 小时历史向前预测 40 步，截取目标日 24 步。基础回放不替换策略的预测源。`used_chronos2` 为假代表本次未运行，不能以脚本中的其他输出冒充。这组实验只比较预测，不证明真实利润改善。
 
 </div>
 </details>

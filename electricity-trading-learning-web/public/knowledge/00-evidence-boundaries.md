@@ -88,6 +88,8 @@ chapter: answers-sources
 
 光靠口头叮嘱团队“注意区分证据身份”很容易在赶工期时被遗忘。在生产代码仓库（以及本站的 `tests/` 目录）中，建议把证据边界直接编码为三类自动化测试：
 
+**函数或结构定义 · 需要另传业务输入**
+
 ```python
 from dataclasses import dataclass
 from datetime import date

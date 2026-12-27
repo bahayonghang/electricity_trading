@@ -6,7 +6,7 @@ import { renderCourseNavigation, renderStageProgress } from "../src/navigation";
 import { renderGuide, selectModule, checkGuide } from "../src/guide-view";
 import { marketDataGuides } from "../src/guides/marketData";
 
-test("unmerged 14-chapter navigation exposes every chapter directly and highlights stage progress", () => {
+test("course navigation exposes every chapter directly and highlights stage progress", () => {
   const nav = renderCourseNavigation("settlement-bill");
   for (const ch of chapters) {
     assert.match(nav, new RegExp(`data-course-entry="${ch.id}"`), `missing sidebar entry for ${ch.id}`);

@@ -38,6 +38,7 @@ def generate_joint_scenarios(
     fb: ForecastBundle,
     n_scenarios: int = 200,
     seed: int = 2027,
+    baseline: bool = False,
 ) -> JointScenarioSet:
     """Sample paired 48-D daily residual blocks weighted by temperature regime similarity."""
     rng = np.random.default_rng(seed)
@@ -45,10 +46,12 @@ def generate_joint_scenarios(
     n_test = len(test_days)
     n_val = len(fb.val_load_resid)
 
-    # Conformal scale factor on validation set so empirical [q10, q90] matches 80% nominal coverage
-    half_width = np.maximum(0.5 * (fb.q90_load - fb.q10_load), 0.25)
-    val_std = np.maximum(np.std(fb.val_load_resid, axis=0, keepdims=True), 0.25)
-
+    # Same weather kernel, indices, innovation jitter and bounds for both models.
+    residuals = fb.naive_load_resid if baseline else fb.val_load_resid
+    spreads = fb.naive_spread_resid if baseline else fb.val_spread_resid
+    center = fb.naive_load if baseline else fb.lad_load
+    da = fb.naive_da_price if baseline else fb.lad_da_price
+    spread = fb.naive_rt_spread if baseline else fb.lad_rt_spread
     load_scen = np.zeros((n_test, n_scenarios, 24), dtype=float)
     rt_scen = np.zeros((n_test, n_scenarios, 24), dtype=float)
 
@@ -56,20 +59,19 @@ def generate_joint_scenarios(
         target_max_t = float(np.max(fb.asof_temp[d]))
         # Gaussian kernel over daily peak forecast temperature preserves heatwave tail pairing
         temp_dist = (fb.val_max_temp - target_max_t) / 3.5
-        weights = np.exp(-0.5 * temp_dist**2)
+        log_w = -0.5 * temp_dist**2
+        weights = np.exp(log_w - np.max(log_w))
         weights = weights / np.sum(weights)
 
         chosen = rng.choice(n_val, size=n_scenarios, replace=True, p=weights)
-        # Scale load residual amplitude proportionally to local quantile sharpness
-        scale_ratio = np.clip(half_width[i : i + 1, :] / (1.2816 * val_std), 0.65, 1.65)
         jitter_l = rng.normal(0.0, 0.08, size=(n_scenarios, 24))
         jitter_p = rng.normal(0.0, 6.0, size=(n_scenarios, 24))
 
-        sampled_load_res = fb.val_load_resid[chosen] * scale_ratio + jitter_l
-        sampled_spread_res = fb.val_spread_resid[chosen] + jitter_p
+        sampled_load_res = residuals[chosen] + jitter_l
+        sampled_spread_res = spreads[chosen] + jitter_p
 
-        load_scen[i] = np.clip(fb.lear_load[i][None, :] + sampled_load_res, 4.0, 20.0)
-        pred_rt_mean = fb.lear_da_price[i] + fb.lear_rt_spread[i]
+        load_scen[i] = np.clip(center[i][None, :] + sampled_load_res, 4.0, 20.0)
+        pred_rt_mean = da[i] + spread[i]
         rt_scen[i] = np.clip(pred_rt_mean[None, :] + sampled_spread_res, -40.0, 1350.0)
 
     y_test_load = truth.rigid_load_mwh[test_days]

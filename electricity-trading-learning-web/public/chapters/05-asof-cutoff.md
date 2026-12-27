@@ -2,17 +2,29 @@
 id: asof-cutoff
 number: "05"
 stage: "二、时点与预测"
-title: "时间防盗门：四时钟数据合同、as-of 回连与防泄漏变形测试"
-summary: "统一以 D-1（2027-01-09）09:30 申报 D 日（2027-01-10）为例，从水泥窑 f-CaO 化验延迟平滑迁移到四时钟过滤、SQL/Polars as-of join 与反事实篡改测试。"
+title: "预测时能看到哪些数据"
+summary: "把发布、到达、冻结和有效时刻排成一条线，再用迟到修订测试预测有没有看到未来。"
 ---
+
+## 一张只看当时的表
+
+|预报版本|发布时间|系统可见|冻结 09:30 的处理|
+|---|---|---|---|
+|1|06:30|07:10|保留|
+|2|09:25|09:35|晚到，排除|
+|旧版重送|06:30|09:29|版本低，不能覆盖较新可见版本|
+|另一地点|无|无|标记缺失，切回可用基线|
+
+另把版本 2 调至 09:28 再试。即使旧版在 09:29 重送，也选 2。日历是未来已知，天气预报有版本，实况要等交付后才到，这三列不能互换。
+
 
 <div class="intuition-card">
 <span class="eyebrow">第 1 层 · 3 分钟直觉速通卡</span>
-<h3>为什么算法团队离线回测号称“省电费 15%”，一上实盘第一周就亏得灰头土脸？</h3>
+<h3>天气台已经发布，系统还没收到，能用于这次决策吗？</h3>
 <p>十次离线神话破灭，有九次是因为回测代码不知不觉<strong>偷看了未来信息（Data Leakage）</strong>。在电力现货交易里，最隐蔽的偷看不是拿明天的电价当特征，而是<strong>搞混了“数据说的是哪一刻”“外面哪一刻发布”和“你的数据库哪一刻真正收到”</strong>：</p>
 <ul>
   <li><strong>发布不等于入库可用</strong>：气象局在 $D-1$（<code>2027-01-09</code>）早上 <code>09:25</code> 发布了新版高温/寒潮预报，但你的采集脚本每 15 分钟跑一次，<code>09:35</code> 才写进数据库——站在 <code>09:30</code> 申报截止点，你的模型<strong>绝对看不见</strong>这版预报！</li>
-  <li><strong>全站唯一过滤铁律</strong>：构造任何历史特征或训练样本时，永远只认 <code>available_at ≤ decision_at</code>（且训练标签也必须满足 <code>label_available_at ≤ train_time</code>）。</li>
+  <li><strong>全站唯一过滤原则</strong>：构造任何历史特征或训练样本时，永远只认 <code>available_at ≤ decision_at</code>（且训练标签也必须满足 <code>label_available_at ≤ train_time</code>）。</li>
   <li><strong>用变形测试把防盗门焊死</strong>：故意把 <code>09:35</code> 才入库的数据篡改成离谱的 <code>99℃</code>，如果 <code>09:30</code> 的模型输出变了哪怕小数点后第八位，代码里一定藏着泄漏漏洞！</li>
 </ul>
 </div>
@@ -52,10 +64,10 @@ summary: "统一以 D-1（2027-01-09）09:30 申报 D 日（2027-01-10）为例�
 
 给定决策冻结时刻 `decision_at = '2027-01-09 09:30:00+08:00'`，我们要查询预测目标时刻 `valid_at = '2027-01-10 18:00:00+08:00'` 当时最新可见的气温预报。
 
-- **致命错误写法**（90% 的泄漏回测都长这样）：
+- **错误示例**。只按有效时刻筛选。
   `SELECT value FROM weather_forecast WHERE valid_at = '2027-01-10 18:00' ORDER BY version DESC LIMIT 1;`
   *（后果：直接拿到了当天下午甚至三天后补录的最新修订版！）*
-- **唯一正确的点时间回连（Point-in-Time As-Of Join）写法**：先用 `available_at <= decision_at` 砍掉所有未来才入库的行，再按 `(available_at DESC, version DESC)` 取第一条：
+- **可运行查询，依赖下述表**。DuckDB 使用带时区的时刻，版本号为同一来源内单调递增的整数。同版同一可见时刻有冲突时应先拒收。
 
 ```sql
 WITH eligible AS (
@@ -67,13 +79,14 @@ WITH eligible AS (
     available_at,
     ROW_NUMBER() OVER (
       PARTITION BY grid_id, valid_at
-      ORDER BY available_at DESC, version DESC
+      ORDER BY version DESC, available_at DESC
     ) AS rn
   FROM weather_forecast_append_log
   WHERE grid_id = 'hefei_110kv_cement'
-    AND valid_at BETWEEN TIMESTAMP '2027-01-10 00:00:00+08:00'
-                     AND TIMESTAMP '2027-01-10 23:00:00+08:00'
-    AND available_at <= TIMESTAMP '2027-01-09 09:30:00+08:00'
+    AND valid_at >= TIMESTAMPTZ '2027-01-10 00:00:00+08:00'
+    AND valid_at < TIMESTAMPTZ '2027-01-11 00:00:00+08:00'
+    AND published_at <= available_at
+    AND available_at <= TIMESTAMPTZ '2027-01-09 09:30:00+08:00'
 )
 SELECT valid_at, version, temp_c, available_at
 FROM eligible
@@ -104,7 +117,7 @@ ORDER BY valid_at;
 在训练机器学习模型（如 LightGBM）或评估预训练时序基础模型（TSFM）时，除了单次查询的 `as-of` 过滤，还要严防两类跨样本泄漏：
 
 1. **滚动回测的 Purge 与 Embargo 隔离带**：
-   假设今天是 $D-1$（`2027-01-09`）早上 `09:30`，你要重训模型去预测 $D$ 日（`2027-01-10`）全天 24 小时电价。此时 $D-1$（`2027-01-09`）当天下午和晚上的真实电价**还没有发生**！你的训练集最后一个完整拥有真实标签的日子只能截止到 $D-2$（`2027-01-08`），中间横跨的这 24～48 小时未揭晓空白期就是必须强制留空的 **Purge / Embargo 隔离带**。如果滑动窗口代码写成 `train = df[:t]; test = df[t:t+24]` 而忘了扣除标签发布延迟，离线 MAE 至少虚高 15%～30%。
+   假设小时结束 60 分钟后电表和价格标签才可用。D−1 日 09:30 做决定，最后完整可见的是 07–08 时段。周前同刻负荷可用，昨天 18 时负荷不可用。训练与校准也按标签到达筛选。下载实验用第 7–33 天拟合，第 35–68 天留出残差，第 7–68 天重拟合后固定参数，在第 70–89 天逐日更新可见输入。天数从 0 起。使用独立留出残差不自动产生保形覆盖保证。
 2. **时序大模型（TSFM）的预训练语料时间重叠污染**：
    像 Chronos-2、TimesFM、Moirai 这类开源基座模型，预训练语料里往往包含了欧美公开电力数据集（如 ENTSO-E、ERCOT、NYISO 某年份之前的历史序列）。如果你拿 2023 年的公开市场数据去测一个 2025 年发布的 TSFM“零样本能力”，它很可能在预训练阶段早就见过这段序列！因此：
    - 引用公开论文基准时，必须选择**严格晚于该模型预训练语料截止日**的测试年份（例如 2026 年最新滚动切片）；

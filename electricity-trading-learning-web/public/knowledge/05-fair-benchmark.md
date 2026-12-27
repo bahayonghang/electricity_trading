@@ -64,6 +64,8 @@ $$\tilde{X}_{\text{future}} = X_{\text{true}} + \epsilon, \qquad \epsilon \sim \
 
 在决定是否把某路第三方高价气象预报接进线上 Chronos-2 / LEAR 之前，先在本地跑一遍下面这段**外生协变量加噪退化压力测试**与配对显著性核查脚本：
 
+**可独立运行 · 先安装片段中导入的第三方库**
+
 ```python
 import numpy as np
 from scipy import stats

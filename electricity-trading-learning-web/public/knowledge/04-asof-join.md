@@ -37,35 +37,35 @@ chapter: asof-cutoff
 
 设我们有一张**决策任务主表 `decisions`**（每行包含 `case_id`、`entity_id`、目标预测时刻 `target_valid_at`、以及冻结截止时刻 `decision_at`），要从追加日志表 `nwp_log` 中为每个任务精准匹配**针对该 `target_valid_at` 且在 `decision_at` 之前最新入库的一条气温预报**。
 
-### 模板 A：`DuckDB` 原生 `ASOF JOIN`（单机亿级行首选，SQL 最优雅）
+### 模板 A · DuckDB 版本优先的点时间查询
 
-`DuckDB` 原生内置了专为量化金融与工业时序设计的硬件加速 `ASOF JOIN` 算子：按 `(entity_id, valid_at)` 精确等值匹配，同时在 `available_at <= decision_at` 条件下直接取最近一条记录，无需昂贵的全表窗口排序！
+前提是两个表都使用相同时区的时间戳，源版本是有顺序的整数，日志入库前已校验发布时间不晚于可见时间。同源、同版本、同到达时刻的冲突记录须隔离。决策记录唯一。对每条决策，从当时可见的来源中先取最高版本，再取该版本最后到达的记录。
+
+**查询示例 · 依赖上文两张输入表**
 
 ```sql
--- DuckDB 0.9+ 原生高性能点时间回连（Point-in-Time As-Of Join）
-SELECT
-  d.case_id,
-  d.entity_id,
-  d.target_valid_at,
-  d.decision_at,
-  w.temp_c AS nwp_temp_asof,
-  w.source_version AS nwp_ver,
-  w.available_at AS nwp_avail_at,
-  -- 自动计算当时该条预报的新鲜度（距离截止过去了多少分钟）
-   date_diff('minute', w.available_at, d.decision_at) AS staleness_minutes
-FROM decisions AS d
-ASOF LEFT JOIN nwp_log AS w
-  ON d.entity_id = w.entity_id
- AND d.target_valid_at = w.valid_at
- AND d.decision_at >= w.available_at
+SELECT d.case_id, d.entity_id, d.target_valid_at, d.decision_at,
+       w.temp_c AS nwp_temp_asof, w.source_version AS nwp_ver,
+       w.available_at AS nwp_avail_at,
+       date_diff('minute', w.available_at, d.decision_at) AS staleness_minutes
+FROM decisions d
+LEFT JOIN LATERAL (
+  SELECT * FROM nwp_log n
+  WHERE n.entity_id = d.entity_id AND n.valid_at = d.target_valid_at
+    AND n.available_at <= d.decision_at
+  ORDER BY n.source_version DESC, n.available_at DESC
+  LIMIT 1
+) w ON true
 ORDER BY d.case_id;
 ```
 
-> **边界提示**：如果在同一毫秒内恰好落库了两条不同 `source_version` 的记录，可在 `nwp_log` 侧先按 `(entity_id, valid_at, available_at)` 取 `ARG_MAX(temp_c, source_version)` 去重，再走 `ASOF LEFT JOIN`，即可保证 100% 确定性！
+若 2 版于 09:28 到达，1 版于 09:29 重送，普通按时间向后连接会错误地选 1 版。先保证版本随入库时间单调不减，才可以只按时间就近连接。
 
 ### 模板 B：`Polars` Rust 向量化 `join_asof`（Python 内存流水线首选）
 
 在 Python 特征工程管道中，`Polars` 的 `join_asof(strategy="backward")` 比传统 Pandas 快 5～20 倍且内存占用极低。注意调用前**左右两表必须先按回连时间键升序排列**：
+
+**函数示例 · Polars 1.32.3，调用需要上文两张表**
 
 ```python
 import polars as pl
@@ -79,7 +79,8 @@ def build_asof_features_polars(decisions: pl.DataFrame, nwp_log: pl.DataFrame) -
     # 1. 若同一 (entity_id, valid_at, available_at) 存在多版本，先保留最高 source_version
     clean_nwp = (
         nwp_log.sort(["entity_id", "valid_at", "available_at", "source_version"])
-        .unique(subset=["entity_id", "valid_at", "available_at"], keep="last")
+        .unique(subset=["entity_id", "valid_at", "available_at"], keep="last", maintain_order=True)
+        .filter(pl.col("source_version") == pl.col("source_version").cum_max().over(["entity_id", "valid_at"]))
         .sort("available_at")
     )
     sorted_dec = decisions.sort("decision_at")
@@ -102,7 +103,7 @@ def build_asof_features_polars(decisions: pl.DataFrame, nwp_log: pl.DataFrame) -
 
 ### 模板 C：`Pandas` 标准 `merge_asof` 注意事项
 
-如果你维护的存量工程使用 `pandas.merge_asof`：
+对 `pandas.merge_asof`，同样先按键和到达时间排序，按每组累计最高版本排除迟到旧版，再按时间列全局排序。
 - 必须显式传入 `direction="backward"`（默认虽为 `backward`，但显式写出可防他人误改成 `nearest`！**一旦有人手滑改成 `direction="nearest"`，`09:30` 的查询就会自动吸附到离它只有 5 分钟的未来记录 `09:35` 上，瞬间酿成极难排查的泄漏事故！**）；
 - `allow_exact_matches=True` 对应 `available_at <= decision_at` 中的等号。
 

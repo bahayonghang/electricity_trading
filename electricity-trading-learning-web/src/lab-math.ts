@@ -490,19 +490,34 @@ export function meritOrderClearing(input: BidStackInput): BidStackResult {
   };
 }
 
-const ANHUI_PERIODS_24H: ("谷" | "平" | "峰")[] = [
-  "谷", "谷", "谷", "谷", "谷", "谷", // 00:00 - 06:00
-  "平", "平",                         // 06:00 - 08:00
-  "峰", "峰", "峰",                   // 08:00 - 11:00
-  "平",                               // 11:00 - 12:00
-  "谷", "谷",                         // 12:00 - 14:00 (安徽 12 月午间光伏低谷)
-  "平", "平",                         // 14:00 - 16:00
-  "峰", "峰", "峰", "峰", "峰",       // 16:00 - 21:00
-  "平", "平",                         // 21:00 - 23:00
-  "谷",                               // 23:00 - 24:00
-];
+// 安徽省 2026 年 12 月代理购电表，小时起点。合同权重不另设尖峰。
+const ANHUI_PERIODS_24H = Array.from({length:24}, (_,h): "峰"|"平"|"谷" =>
+  h >= 15 && h < 23 ? "峰" : (h < 6 || h === 23 || h === 12 || h === 13) ? "谷" : "平");
 
-// Typical industrial cement load shape weights (rigid kiln + daytime/evening auxiliary).
+export function decemberBill(hours: number[]) {
+  if (hours.length !== 744 || hours.some(x => !Number.isFinite(x) || x < 0)) throw new Error("需要 744 格非负小时电量");
+  const energy = [0,0,0,0];
+  hours.forEach((value,i)=>{
+    const h=i%24;
+    const band = i>=14*24 && (h===19 || h===20) ? 0 : {"峰":1,"平":2,"谷":3}[ANHUI_PERIODS_24H[h]];
+    energy[band]+=value;
+  });
+  return {energy,yuan:energy.reduce((v,e,i)=>v+e*[1207.2,1027.8,617.5,316.7][i],0)};
+}
+
+export function retailCap(rows: [number,number,number][], fee:number, benchmark:number) {
+  const volume=rows.reduce((s,[q])=>s+q,0);
+  if (!(volume>0) || rows.some(r=>r[0]<0 || !r.every(Number.isFinite)) || ![fee,benchmark].every(Number.isFinite))
+    throw new Error("请检查分时量价与费用，总量必须大于零");
+  return rows.reduce((s,[q,p,a])=>s+q*(.8*p+.2*a),0)/volume + fee + .016*benchmark;
+}
+
+export function contractPosition(trades: [number,number][]) {
+  const volume=trades.reduce((s,[q])=>s+q,0);
+  const cash=trades.reduce((s,[q,k])=>s+q*k,0);
+  return {volume,cash,price:Math.abs(volume)<1e-10?null:cash/volume};
+}
+
 const CEMENT_ACTUAL_WEIGHTS_24H = [
   0.84, 0.82, 0.82, 0.80, 0.82, 0.86,
   0.96, 1.04, 1.12, 1.14, 1.10, 1.02,
@@ -529,7 +544,7 @@ export function decomposeMltCurve(input: CurveDecompInput): CurveDecompResult {
     profile,
   } = input;
 
-  const totalContractMwh = Math.max(0, annualDailyMwh + monthlyDailyMwh);
+  const totalContractMwh = annualDailyMwh + monthlyDailyMwh;
   const rawContractWeights = ANHUI_PERIODS_24H.map((p, h) => {
     if (profile === "flat") return 1;
     if (profile === "tou") return p === "峰" ? 1.28 : p === "平" ? 1.0 : 0.72;
@@ -663,10 +678,10 @@ export const nyisoObservedRows: SettlementRow[] = [
 ];
 
 export function latestAsOf(records: AsOfRecord[], cutoffMin: number): AsOfResult {
-  const eligible = records.filter((r) => r.availableMin <= cutoffMin);
-  const blocked = records.filter((r) => r.availableMin > cutoffMin);
+  const eligible = records.filter((r) => r.publishedMin <= r.availableMin && r.availableMin <= cutoffMin);
+  const blocked = records.filter((r) => r.publishedMin > r.availableMin || r.availableMin > cutoffMin);
   const selected = eligible.length
-    ? [...eligible].sort((a, b) => b.availableMin - a.availableMin || b.version - a.version)[0]
+    ? [...eligible].sort((a, b) => b.version - a.version || b.availableMin - a.availableMin)[0]
     : null;
   return { cutoffMin, eligible, blocked, selected };
 }
@@ -834,6 +849,13 @@ export function deviationClawbackAmount(
   if (unitArbitrage <= 0) return 0;
   const excessMwh = absDev - band;
   return excessMwh * unitArbitrage;
+}
+
+// In the daily variant a bad hour offsets a good one before truncation.
+export function recoveryTotal(rows:{q:number;y:number;spread:number}[],daily:boolean,band=.15){
+ if(!(band>=0 && band<1))throw new RangeError("容忍比例必须在 [0,1) 内");
+ const signed=rows.map(({q,y,spread})=>Math.sign(q-y)*Math.max(0,Math.abs(q-y)-y*band)*spread);
+ return Math.max(0,signed.reduce((s,x)=>s+(daily?x:Math.max(0,x)),0));
 }
 
 export function evaluateProcurementRisk(

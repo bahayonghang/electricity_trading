@@ -2009,3 +2009,19 @@ dialog::backdrop {
 .inline-lab-embed {
   margin: 24px 0 28px;
 }
+
+
+/* A long line belongs to its code pane, even when the source arrives after layout. */
+.lesson-content .code-wrap, .lesson-content .reading-section { min-width: 0; max-width: 100%; }
+.code-wrap pre, .reading-section pre {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+  padding: 1rem;
+}
+.download-bar { flex-wrap: wrap; overflow-wrap: anywhere; }
+.download-bar a { white-space: normal; max-width: 100%; }
+.sibling-topic-links a { text-wrap: balance; }

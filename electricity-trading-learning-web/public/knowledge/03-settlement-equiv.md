@@ -27,7 +27,7 @@ C_t &= H_t K_t + (Q_{\text{DA},t} - H_t) P_{\text{DA},t} + (Q_{A,t} - Q_{\text{D
 &= \underbrace{Q_{\text{DA},t} P_{\text{DA},t} + (Q_{A,t} - Q_{\text{DA},t}) P_{\text{RT},t}}_{\text{全电量现货日前+实时电费}} + \underbrace{H_t (K_t - P_{\text{DA},t})}_{\text{中长期相对日前参考价的差价结算}}
 \end{aligned}$$
 
-再同时加上并减去 $Q_{A,t} P_{\text{DA},t}$，立即导出**事后完美锚点 + 预测偏差后悔值分解式**：
+再同时加上并减去 $Q_{A,t} P_{\text{DA},t}$，立即导出**事后实绩报量基准 + 预测偏差后悔值分解式**：
 
 $$\begin{aligned}
 C_t &= \big[ H_t K_t + (Q_{A,t} - H_t) P_{\text{DA},t} \big] + (Q_{\text{DA},t} - Q_{A,t}) P_{\text{DA},t} + (Q_{A,t} - Q_{\text{DA},t}) P_{\text{RT},t} \\
@@ -64,8 +64,8 @@ $$P_{\text{gen, net}, t} = \text{LMP}_{g,t}^{\text{DA}} + (K_t - P_{\text{uni},t
 ## 3. NYISO 官方公开电价核验与夏令时（23 / 25 小时日切）Python 实战
 
 为了在没有公司内网脱敏数据时也能训练扎实的真实市场数据清洗基本功，第 04 章选用了美国纽约独立系统运营商（NYISO）完全免登录公开的分区电价表：
-- **日前分区表 P-2A**：`https://mis.nyiso.com/public/htm/damlbmp/20261215damlbmp_zone.htm`
-- **实时分区表 P-4A**：`https://mis.nyiso.com/public/htm/rtlbmp/20261215rtlbmp_zone.htm`
+- **日前分区表 P-2A**：`https://mis.nyiso.com/public/csv/damlbmp/20261201damlbmp_zone_csv.zip`
+- **实时分区表 P-4A**：`https://mis.nyiso.com/public/csv/rtlbmp/20261201rtlbmp_zone_csv.zip`
 
 ### 3.1 查表必核的四要素（少核一个就会对错行！）
 1. **分区名与数字唯一标识 PTID**：纽约州首府分区 `CAPITL` 的永久 PTID 为 **`61757`**（生产代码永远用数字 `PTID` 做关联主键，防分区拼写空格变化）；
@@ -76,6 +76,8 @@ $$P_{\text{gen, net}, t} = \text{LMP}_{g,t}^{\text{DA}} + (K_t - P_{\text{uni},t
    - 但如果你下载欧美公开数据集（如 NYISO `America/New_York`、欧洲 ENTSO-E `Europe/Berlin`）训练或评测 Chronos-2 基线：**每年 3 月春切日当天只有 23 个小时（`02:00` 直接跳到 `03:00`），11 月秋切日当天有 25 个小时（`01:00 EST` 与 `01:00 EDT` 重复出现两次）！** 如果硬写 `df.values.reshape(-1, 24)`，从 3 月第二个周日开始后面整整 8 个月的峰谷全部错位 1 小时！
 
 ### 3.2 生产级跨时区安全对齐 Python 代码模板（统一转 UTC 轴存储）
+
+**可独立运行 · 先安装片段中导入的第三方库**
 
 ```python
 from datetime import datetime

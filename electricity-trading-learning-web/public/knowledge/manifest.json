@@ -18,8 +18,8 @@
   {
     "id": "01-anhui-rules",
     "section": "规则与电价",
-    "title": "安徽 2027 交易规则精读：52 号文逐页拆解、三指南与代码映射",
-    "summary": "按正式 PDF 页脚页码逐页核对皖能源电力〔2026〕52 号全部关键数字，讲透 12-21 三指南、6.3/6.4 版二级限价、月度结算时间表与规则代码化方法。",
+    "title": "安徽电力交易规则精读 · 2027 年合同、现货结算与代理购电样单",
+    "summary": "用同一笔签约缺口辨认责任主体，沿 52 号文和配套指南复算零售封顶价、日前偏差回收与冬季电费。附版本、原件入口和待核问题。",
     "file": "01-anhui-rules.md",
     "chapter": "market-roles"
   },
@@ -66,8 +66,8 @@
   {
     "id": "05-tsfm-chronos",
     "section": "数据与预测",
-    "title": "Chronos-2、TimesFM 架构拆解：arcsinh 缩放、组注意力掩码与 Patch 契约",
-    "summary": "深入时序基础模型内部机制：拆解电价尖峰与负值下的 sinh 反变换、时间注意力与多变量组注意力掩码矩阵、13-Patch 滑窗对齐及微调防过拟合准则。",
+    "title": "次日 24 小时为何要预测 40 步？从电表读数到 Chronos-2 的分位数",
+    "summary": "用连续小时编号查出错位，画出 168 小时的掩码和分块，核对 Chronos-2、Chronos-Bolt、TimesFM 2.5 与 PatchTST 各能看到什么。",
     "file": "05-tsfm-chronos.md",
     "chapter": "tsfm-benchmark"
   },

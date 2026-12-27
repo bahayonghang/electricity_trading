@@ -257,13 +257,13 @@ export function renderLabScene(
       <rect x="66" y="16" width="248" height="22" rx="5" fill="${d.passesAnnual50 ? "var(--scene-success-bg)" : "var(--scene-danger-bg)"}"/>
       <text x="190" y="31" text-anchor="middle" font-size="10.5" font-weight="650" fill="${d.passesAnnual50 ? "var(--scene-teal)" : "var(--scene-red)"}">年度签约 ${(d.annualShareOfPrev * 100).toFixed(1)}% ${d.passesAnnual50 ? "≥ 50% 达标" : "< 50% 须增补保函"}</text>
       <rect x="330" y="16" width="264" height="22" rx="5" fill="${d.passesBand80to120 ? "var(--scene-success-bg)" : "var(--scene-danger-bg)"}"/>
-      <text x="462" y="31" text-anchor="middle" font-size="10.5" font-weight="650" fill="${d.passesBand80to120 ? "var(--scene-teal)" : "var(--scene-red)"}">净合同占比 ${(d.netContractRatio * 100).toFixed(1)}% ${d.passesBand80to120 ? "∈ [80%,120%] 合规" : "超界触发回收考核"}</text>
+      <text x="462" y="31" text-anchor="middle" font-size="10.5" font-weight="650" fill="${d.passesBand80to120 ? "var(--scene-teal)" : "var(--scene-red)"}">净合同占比 ${(d.netContractRatio * 100).toFixed(1)}% ${d.passesBand80to120 ? "在模拟带内" : "模拟超界"}</text>
       <text x="330" y="220" text-anchor="middle" font-size="11" fill="var(--muted)">青实线 = 中长期分解持仓 H_t · 橙虚线 = 实际负荷 Q_{A,t} · 红/青色块 = 逐时现货补买/退回敞口</text>
     </svg>`;
     return {
       svg,
       title: `中长期总持仓 ${f(d.totalContractMwh, 1)} MWh/日 · 净合同比例 ${(d.netContractRatio * 100).toFixed(1)}%`,
-      detail: `年度+月度电量按所选 24 时段曲线拆成每小时的 H_t 后，单小时最大现货敞口为 ${f(d.maxAbsHourlyExposure, 2)} MWh。${d.passesBand80to120 ? "当前全年折算净合同电量稳稳落在 80%～120% 免考核区间内。" : `当前超出 80%～120% 安全带 ${f(d.bandDeviationMwh, 2)} MWh/日，按 115.32 元/MWh 测算日均考核费约 ${f(d.bandPenaltyYuanDaily, 0)} 元！`}`,
+      detail: `年度+月度电量按所选 24 时段曲线拆成每小时的 H_t 后，单小时最大现货敞口为 ${f(d.maxAbsHourlyExposure, 2)} MWh。${d.passesBand80to120 ? "日量按假设折算后落在演示区间内。" : `当前超出 80%～120% 安全带 ${f(d.bandDeviationMwh, 2)} MWh/日，按 115.32 元/MWh 测算日均考核费约 ${f(d.bandPenaltyYuanDaily, 0)} 元！`}`,
     };
   }
 

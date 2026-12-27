@@ -82,13 +82,16 @@ const unit = (
 });
 
 export const chapters: Chapter[] = [
+  unit("meter","00A-meter.md","00A","入门、从零读电表","从电表开始，读懂一度电","先算 500 度电，再算晚峰的一小时账单。",["区分功率和电量","解释实时价改变了哪一行"],[],[],["教学模拟"],undefined,8),
+  unit("grid","00B-grid.md","00B","入门、从零读电表","电从哪里来，为什么傍晚会紧张","从变电站到工厂，画出一天的净负荷。",["分辨电流和资金流","识别净负荷晚峰与爬坡"],["meter"],["02-unit-and-sced"],["教学模拟"],undefined,10),
+  unit("economics","00C-economics.md","00C","入门、从零读电表","谁在付钱，电价是怎样形成的","从一吨燃料算到一度电。",["计算边际成本","说明价格、容量与环境属性"],["grid"],["01-market-roles"],["教学模拟"],undefined,9),
   unit(
     "market-roles",
     "01-market-roles.md",
     "01",
     "一、市场与账单",
-    "一度电的交易之旅：角色分工、全景时间轴与双轨市场",
-    "先跟一度电走完从 D−365 年度锁价到 M+1 月底出账单的全旅程，分清六类主体与三大机构，再用控制论映射表打通全部术语。",
+    "一度电的交易之旅",
+    "从工厂的合同判断购电路径，沿运行日往前找申报、往后查结算。",
     [
       "画出从年度长协、月度补仓、日前申报、实时平衡到日清月结的全景时间轴，建立“物理潮流”与“金融合同结算”双轨直觉",
       "分清电力调度机构、电力交易机构、电网企业的职责边界，以及一级用户、二级用户与电网代理购电（含 1.5 倍情形）三条购电路径",
@@ -110,8 +113,8 @@ export const chapters: Chapter[] = [
     "02-nodal-pricing.md",
     "02",
     "一、市场与账单",
-    "电价为什么因时因地不同：阶梯报价、边际出清与输电阻塞",
-    "算清 MW/MWh 与 5min/96点/24点，亲手推演发电侧分段报价阶梯如何形成午间低谷甚至负电价，以及一条阻塞联络线如何劈出 250 元价差。",
+    "同一时刻，为什么两地电价不同",
+    "先按成本顺序排队，再给输电线路加一个上限，算出两地增加用电的代价。",
     [
       "准确换算功率 MW、电量 MWh 与度（1 MWh = 1,000 度），解释 5 分钟出清、发电 96 点与安徽用户侧 24 点的衔接关系",
       "通过发电侧多段递增报价阶梯（Bid Stack）与火电最小技术出力底荷，推演净负荷鸭子曲线与深谷负电价的诞生机理",
@@ -134,12 +137,12 @@ export const chapters: Chapter[] = [
     "03-mid-long-term.md",
     "03",
     "一、市场与账单",
-    "中长期持仓怎么来：年度/月度/滚动撮合与 24 时段曲线分解",
-    "中长期合同不是一个冷冰冰的常数 H=8：弄懂双边协商、集中竞价、月内滚动撮合如何叠加并分解成每天 24 小时的 H_t，守住 50% 与 80%–120% 双红线。",
+    "中长期合同怎样分到每个小时",
+    "把合同拆成 24 格，分清分时敞口、年度签约和全年净量。",
     [
       "区分双边协商、集中竞价（统一边际/撮合）、挂牌交易与月内 D−3 滚动撮合的适用时机与定价方式",
       "亲手将年度底仓与月度补仓按平段线、峰平谷比例线、午间光伏凹陷线分解为 24 小时持仓序列 H_t，算出逐时现货敞口 Q_{A,t} − H_t",
-      "准确核算安徽 52 号文两道红线：年度签约 ≥ 上年 50%（差额按 0.05 元/kWh 增补履约保函）与全年净合同电量 80%～120%（扣减机制电量后超界按 0.11532 元/kWh 回收）",
+      "准确核算安徽 52 号文两道红线：年度签约 ≥ 上年 50%（售电公司按适用缺口增补履约保障）与全年净合同电量 80%～120%（机制量处理须另核）",
     ],
     ["nodal-pricing"],
     ["01-anhui-rules", "03-settlement-equiv"],
@@ -157,8 +160,8 @@ export const chapters: Chapter[] = [
     "04-settlement-bill.md",
     "04",
     "一、市场与账单",
-    "批发与零售两本账：三段式结算、零售套餐与到户电费单",
-    "并排打通“电网代理购电 6 大块分时电费单”与“市场化批发三段式（13,710 元）+ 差价合约等价 + 零售四类套餐/1.6% 封顶 + 136 号文机制电价”。",
+    "三张电费单分别怎么算",
+    "由 4300 元的一小时小票扩到四小时和整月，辨认封顶、尖峰、基本电费与追补。",
     [
       "按安徽 2026 年 12 月官方 110 kV 电价表逐分复算平段 0.6175、高峰 1.0278、低谷 0.3167 与尖峰 1.2072 元/kWh，掌握浮动基数与基本电费（容量 vs 最大需量）选优",
       "手算四小时批发三段式账单（10,300 + 1,880 + 1,530 = 13,710 元）与差价合约等价式，理解 −260 元贷记与批零联动月度净毛利",
@@ -181,8 +184,8 @@ export const chapters: Chapter[] = [
     "05-asof-cutoff.md",
     "05",
     "二、时点与预测",
-    "时间防盗门：四时钟数据合同、as-of 回连与防泄漏变形测试",
-    "统一以 D−1（2027-01-09）09:30 申报 D 日（2027-01-10）为例，从水泥窑 f-CaO 化验延迟平滑迁移到四时钟过滤、as-of join 与反事实篡改测试。",
+    "预测时能看到哪些数据",
+    "把发布、到达、冻结和有效时刻排成一条线，再用迟到修订测试预测有没有看到未来。",
     [
       "严格区分 valid_at、published_at、available_at、decision_at 与训练标签到达时刻 label_available_at",
       "熟练写出 SQL / DuckDB ASOF JOIN / Polars join_asof 的正确可见时间回连，杜绝“用 published_at 代替 available_at”的隐蔽泄漏",
@@ -205,8 +208,8 @@ export const chapters: Chapter[] = [
     "06-tsfm-benchmark.md",
     "06",
     "二、时点与预测",
-    "预测模型公平擂台：从季节基线、LEAR/LightGBM 到时序基础模型",
-    "复盘“MAE 0.25 为何比 0.50 多花 330 元”，在同一 as-of 快照下摆平季节基线、LEAR、LightGBM 与 Chronos-2，并拆解协变量噪声降级压力测试。",
+    "从上周用电到时序大模型",
+    "手算误差，比较 LEAR、LightGBM、PatchTST 和 Chronos。用费用表解释为什么误差较小仍可能更贵。",
     [
       "分清负荷、日前价、实时价、价差（P_RT − P_DA）四类预测靶标，建立 Seasonal Naive → LEAR → LightGBM → TSFM 四级公平擂台",
       "读懂 Chronos-2 的 Y_hist、X_hist、X_future_asof 张量契约、时间注意力+组注意力机制、sinh 反归一化与 13-Patch 滑窗计算",
@@ -224,13 +227,13 @@ export const chapters: Chapter[] = [
     "07-quantiles-risk.md",
     "07",
     "三、风险与策略",
-    "给不确定性标价：分位数、CRPS 与负荷—电价联合情景生成",
-    "p90 不是最高价：手算非对称 Pinball 损失与 CRPS，用两条恒等式彻底打通 155.375 元负荷—价差协方差，并掌握联合情景采样方法。",
+    "分位数、区间和一起发生的风险",
+    "从三种天气开始，逐步读懂分位损失、联合路径和协方差。",
     [
       "从报童问题与一阶导数推导为何非对称 Pinball 损失 L_τ 的最优解恰好收敛到真实 τ 分位数 q_τ",
       "手算离散样本 CRPS 的“准确度 − 1/2 内部散布”两项公式，识别“故意拉宽区间骗取覆盖率”的作弊模型",
       "用模型 G（同向）与模型 J（错位）及 1h 储能算例证明单步边际分位数无法表达跨时段耦合风险",
-      "并列推导固定日前基准（3,600 − 10 = 3,590 元）与事后完美锚点（3,420 + 170 = 3,590 元）双恒等式，精确算出 155.375 元协方差风险及残差块/Copula/条件扩散生成路径",
+      "并列推导固定日前基准（3,600 − 10 = 3,590 元）与事后实绩报量基准（3,420 + 170 = 3,590 元）双恒等式，精确算出 155.375 元协方差风险及残差块/Copula/条件扩散生成路径",
     ],
     ["tsfm-benchmark"],
     ["06-joint-scenarios"],
@@ -243,11 +246,11 @@ export const chapters: Chapter[] = [
     "08-cvar-procurement.md",
     "08",
     "三、风险与策略",
-    "批发侧风险购电优化：CVaR 线性化、双切换点与回收护栏",
-    "把联合概率情景装进两阶段随机规划：既算平均电费，也管最坏尾部（CVaR），看清 α=0.95 共线跳变、α=0.80 双切换点以及安徽超额偏差收益回收护栏。",
+    "明天报多少电量",
+    "同一份概率预测下，比较固定报量、最低均值和尾部风险决策，再改申报边界。",
     [
       "逐格手算 Q ∈ {9, 10, 11} MWh 的期望成本与分数权重截断 CVaR₉₅% / CVaR₈₀%",
-      "掌握有效前沿切换几何：解释为何 α=0.95 时三线共交于 (λ*≈0.0542, 3,839.17 元) 直接从 9 跳 11，而 α=0.80 时在 λ ∈ (0.1000, 0.1083) 内 10 MWh 单独夺冠",
+      "掌握有效前沿切换几何：解释为何 α=0.95 时三线共交于 (λ*≈0.0542, 3,839.17 元) 直接从 9 跳 11，而 α=0.80 时在 λ ∈ (0.1000, 0.1083) 内 整数候选中 10 MWh 最优",
       "写出 Rockafellar–Uryasev 辅助变量 z_s ≥ C_s − η 的完整线性规划（LP）形式与非预见性（Non-anticipativity）约束",
       "结合安徽工商业用户“报量不报价”与“日前超额偏差收益回收（如 ±15% 容忍带）”，理解监管护栏如何抑制极端虚报套利，以及 SPO 决策导向学习的作用",
     ],
@@ -262,8 +265,8 @@ export const chapters: Chapter[] = [
     "09-industrial-flex.md",
     "09",
     "三、风险与策略",
-    "用户侧工业柔性与虚拟电厂：粉磨 MILP、储能与批零联动",
-    "回到江淮水泥车间现场：区分刚性回转窑与柔性球磨机，把料仓上下限、启停费、储能往返损耗和 VPP 连续履约写进 MILP，打通排产与报单联动闭环。",
+    "磨机、储能和虚拟电厂",
+    "先逐小时查库存，再检验电池能量、功率、响应与履约。",
     [
       "建立水泥粉磨排产 MILP 模型（2 MW 功率、开机 2h 固定 4 MWh、库容 0–80 t、启动变量 u_t ≥ x_t − x_{t−1}、最小开机 min_up），复算 1,200 / 1,360 / 1,530 元三组最优解",
       "算清储能往返效率 η_rt = 0.81、放电衰减 50 元/MWh（5 分/度）下的净收益（+144 元 vs −9.90 元）与保本放电价 272.22 元/MWh",
@@ -286,8 +289,8 @@ export const chapters: Chapter[] = [
     "10-drift-ops.md",
     "10",
     "四、运维与回放",
-    "线上异常分诊、规则版本化配置与三层持续更新",
-    "线上指标跳水先别盲目重训大模型：分清采集归零、工况换挡、尾部漂移、规则换版与跨站负迁移，守住生产七层与 LLM 职责边界。",
+    "预测失准时先查什么",
+    "区分计量故障、规则变化和预测漂移，理解小样本告警与区间校准。",
     [
       "利用五类故障分诊矩阵区分数据损坏、协变量漂移 P(X)、概念漂移 P(y|X) 与结算规则切换，熟记每类的第一步动作与严禁动作",
       "算清小样本覆盖率二项分布波动（20 中 12 的偶然概率 3.21%）与统一符号的 PSI 公式（基准 p_i、新窗口 q_i，得 0.1695）",
@@ -310,11 +313,11 @@ export const chapters: Chapter[] = [
     "11-audit-replay.md",
     "11",
     "四、运维与回放",
-    "可审计端到端回放：五表 Schema、三数分离与 A/B/C/D 单变量归因",
-    "不接真实交易系统，用五张 SQL 表、建议/批准/成交三数分离、A/B/C/D 四象限对照和五道上线硬门槛交出一份经得起财务审计的回放报告。",
+    "怎样重放一笔交易",
+    "用时点和版本串联五张表，核对建议、提交、出清与结算，分解四组对照的节省额。",
     [
       "设计决策请求、特征快照、发行预测、策略结果、实际与账单五表主外键 Schema，坚持 proposed / approved / executed 三列分离",
-      "用 A/B/C/D 单变量对照矩阵剥离“预测升级净收益（B−A）”与“策略升级净收益（C−A）”，理解为何低价/负电价场景严禁用 MAPE 做验收主指标",
+      "用 A/B/C/D 单变量对照矩阵剥离“预测升级净收益（A−B）”与“策略升级净收益（A−C）”，理解为何低价/负电价场景严禁用 MAPE 做验收主指标",
       "输出预测、概率、决策三张独立成绩单，执行“零泄漏、独立对账一致、硬约束零违约、同快照可复现、断数安全降级”五道上线一票否决门槛",
       "建立可靠的开源依赖选型表（Power Trading Atlas、EPF Toolbox、StatsForecast、Chronos-2），彻底剔除 404 失效仓库依赖",
     ],
@@ -334,11 +337,11 @@ export const chapters: Chapter[] = [
     "12-python-lab.md",
     "12",
     "五、实战与通关",
-    "Python 全栈实战工坊：从零依赖对账尺到 24h 预测+MILP 流水线",
-    "双层可运行代码交付：第 1 层单文件标准库脚本一秒对账全书算例；第 2 层用 uv + ruff + SciPy HiGHS 真正跑通 90 天 as-of 预测、200 条联合情景与 24h CVaR+粉磨储能 MILP！",
+    "用 Python 复算与回放",
+    "从独立脚本到可下载的模拟工厂，分步运行公开电价、真实模型和日内排产实验。",
     [
       "运行模块化重构后的零依赖 power_market_lab.py，核对两区精确 LP、中长期曲线分解、13,710 元账单、NYISO Decimal、CVaR 与粉磨排产全部断言",
-      "使用 uv 一键运行 industrial_trading_pipeline 四步工业级流水线（as-of 快照与变形测试 → Seasonal/LEAR/分位数预测 → 残差块联合情景 → HiGHS 24h 随机规划与粉磨储能 MILP）",
+      "使用 uv 一键运行 industrial_trading_pipeline 四步工业级流水线（as-of 快照与变形测试 → Seasonal/LAD/分位数预测 → 残差块联合情景 → HiGHS 24h 随机规划与粉磨储能 MILP）",
       "读懂如何把线性化后的 CVaR 辅助变量 z_s、粉磨二元启停 x_t/u_t 与储能充放电状态塞进 scipy.optimize.milp 稀疏约束矩阵，并完成三组动手改参实验",
     ],
     ["settlement-bill", "asof-cutoff", "cvar-procurement", "industrial-flex"],
@@ -352,8 +355,8 @@ export const chapters: Chapter[] = [
     "13-roadmap-week1.md",
     "13",
     "五、实战与通关",
-    "八周通关路线图与入职首周实战清单",
-    "贴合入职冲刺与首月落地节奏：八周每周交付一件可验算的工程作品；入职前三天先拿 5 份脱敏结算单与细则，问清决定项目生死的 5 个关键问题。",
+    "第一周怎样学，之后怎样练",
+    "第一周用纸笔与浏览器完成七项练习，再按八周工程路线逐步练习建模和复核。",
     [
       "按 8 周渐进路线推进学习，每周明确核心任务、对应章节与可运行/可对账的验收交付物",
       "掌握入职首周必问的 5 个核心问题（经营主体身份、真实考核基准、各源数据 available_at 延迟、现网基线逻辑、人工审批与回退链路）",
@@ -370,8 +373,8 @@ export const chapters: Chapter[] = [
     "14-answers-sources.md",
     "14",
     "五、实战与通关",
-    "全站符号单位总卡、21 组高频概念辨析与交互式自测题库",
-    "一页查清全站统一数学符号与量纲换算表、21 组极易混淆的业务概念对比，并用“每题独立折叠、做完一题展开一题不剧透”的 14 道全真自测题检验通关成色。",
+    "术语、分步答案和毕业题",
+    "先写假设再看解答。最后提交一份完整的 24 小时决策单。",
     [
       "使用《全站数学符号与量纲一页通》随时核对 MW/MWh/kWh、元/MWh 与元/度、L_τ、CVaR_α(z_s) 与 PSI(p_i, q_i) 的标准记号",
       "快速辨析节点价 vs 统一结算点价、披露价 vs 结算价、50% vs 30% vs 80%–120%、履约保函 vs 偏差回收、协变量漂移 vs 概念漂移等 21 组高频考点",
@@ -383,6 +386,8 @@ export const chapters: Chapter[] = [
     undefined,
     30,
   ),
+  unit("industry-outlook","15-industry-outlook.md","15","六、行业与研究","行业展望｜风光装机接近一半，工厂晚班的电会更便宜吗？","辨认统计口径与未来假设。",["分开装机和发电量","核对政策目标和已实现结果"],["economics"],["00-evidence-boundaries"],["规则核对"]),
+  unit("research-lab","16-research-lab.md","16","六、行业与研究","六个可以推翻的研究假设","用六个小实验检查潮流、概率、迁移与决策的边界。",["建立反例和比较基线","复跑并解释负结果"],["python-lab"],["07-cvar-sp"],["教学模拟"]),
 ];
 
 export const LEGACY_CHAPTER_ALIASES: Record<string, string> = {
@@ -390,6 +395,7 @@ export const LEGACY_CHAPTER_ALIASES: Record<string, string> = {
 };
 
 export const chapterGroups: ChapterGroup[] = [
+  {title:"入门、从零读电表",ids:["meter","grid","economics"]},
   {
     title: "一、市场与账单",
     ids: ["market-roles", "nodal-pricing", "mid-long-term", "settlement-bill"],
@@ -410,16 +416,17 @@ export const chapterGroups: ChapterGroup[] = [
     title: "五、实战与通关",
     ids: ["python-lab", "roadmap-week1", "answers-sources"],
   },
+  {title:"六、行业与研究",ids:["industry-outlook","research-lab"]},
 ];
 
 export const learningPaths: LearningPath[] = [
   {
     id: "week-one",
-    title: "入职前三天速通：先把账单与红线算明白",
+    title: "从电表到第一张采购单",
     description: "从一度电的全周期故事线出发，一口气打通阶梯出清、中长期 24h 曲线分解、13,710 元三段式账单与四时钟防泄漏底线。",
-    audience: "刚接触电力交易、有自动化/过程控制或工业建模背景",
-    ids: ["market-roles", "nodal-pricing", "mid-long-term", "settlement-bill", "asof-cutoff", "python-lab"],
-    outcome: "能独立手算 110 kV 到户电费单、中长期 80%–120% 考核带与四小时批发账单，并写出防未来泄漏的变形测试。",
+    audience: "零基础读者 · 无需编程",
+    ids: ["meter","grid","economics","market-roles", "nodal-pricing", "mid-long-term", "settlement-bill","industry-outlook"],
+    outcome: "能独立手算 110 kV 到户电费单、中长期 80%–120% 考核带与四小时批发账单，并解释三个购电身份的区别。",
   },
   {
     id: "forecasting",
@@ -427,7 +434,7 @@ export const learningPaths: LearningPath[] = [
     description: "从严格 available_at 快照出发，走通 Seasonal/LEAR/LightGBM 强基线、Chronos-2 组注意力张量、CRPS/协方差联合情景与线上漂移分诊。",
     audience: "主攻负荷预测、现货电价预测与时序基础模型（TSFM）落地",
     ids: ["asof-cutoff", "tsfm-benchmark", "quantiles-risk", "drift-ops", "audit-replay", "python-lab"],
-    outcome: "能在完全公平的信息集下用 A/B/C/D 归因证明大模型究竟带来了多少真实电费净节省，而非只刷低 MAE。",
+    outcome: "能在同一时点比较模型，区分统计误差与采购节省。",
   },
   {
     id: "strategy",
@@ -440,17 +447,25 @@ export const learningPaths: LearningPath[] = [
 ];
 
 export const glossary: GlossaryItem[] = [
+  {term:"一度电", symbol:"kWh", definition:"功率 1 kW 持续 1 小时消耗的电量。1000 度等于 1 MWh。", target:"meter"},
+  {term:"功率因数",symbol:"PF",definition:"有功功率与视在功率的比。电费计算还须查计量和合同口径。",target:"grid"},
+  {term:"爬坡",symbol:"Ramp",definition:"单位时间内出力或负荷能改变多少。MW 与 MW/h 是不同单位。",target:"grid"},
+  {term:"边际成本",symbol:"MC",definition:"给定当前工况，增加一点产量对应的成本增量除以产量增量。",target:"economics"},
+  {term:"尾均值",symbol:"CVaR",definition:"按概率从贵到便宜截取最坏的一段，边界情景只取剩余的概率质量。",target:"cvar-procurement"},
+  {term:"分块自助法",symbol:"Block bootstrap",definition:"成块重取相邻时段，保留块内相关性。估计区间依赖样本和块长。",target:"tsfm-benchmark"},
+  {term:"有功与无功",symbol:"P / Q",definition:"有功与能量转换相关，无功与交流电磁场的能量交换相关。",target:"grid"},
+
   { term: "电力中长期交易", symbol: "Mid-Long Term (MLT)", mathSymbol: "H_t, K_t", definition: "提前数年、年度、月度或月内（如 D−3）约定电量和价格的批发交易，核心作用是锁定底仓成本、规避现货巨幅波动，必须按约定分解曲线拆到每日 24 时段执行。", target: "mid-long-term" },
   { term: "24 时段中长期分解曲线", symbol: "24-hour decomposition profile", mathSymbol: "H_t = Q_{\\text{MLT}} w_t", definition: "把一笔年度或月度总电量按 24 个小时权重 w_t（∑w_t=1，如平段均匀线、峰谷比例线、午间光伏凹陷线）拆成每小时持仓 H_t，它是连接中长期与现货三段式结算的唯一桥梁。", target: "mid-long-term" },
-  { term: "年度 50% 底仓与 80%–120% 净合同带", symbol: "Anhui 2027 MLT guardrails", mathSymbol: "Q_{\\text{ann}} \\ge 50\\%,\\; Q_{\\text{net}} \\in [80\\%, 120\\%]", definition: "皖能源电力〔2026〕52 号两道不同维度的红线：年度中长期签约（含绿电）不低于上年用电 50%（差额按 0.05 元/kWh 增补履约保函）；全年中长期净合同电量须落在扣减机制电量后实际用电的 80%～120% 内（越界按 0.3844×30%=0.11532 元/kWh 回收）。", target: "mid-long-term" },
+  { term: "年度 50% 签约与 80%–120% 净合同带", symbol: "Anhui 2027 MLT", definition: "区分年度签约与全年累计净量。52 号第 9 页年度缺口增补适用于售电公司。机制量口径另核。", target: "mid-long-term" },
   { term: "电力现货市场（日前与实时）", symbol: "Day-Ahead (DA) & Real-Time (RT)", mathSymbol: "P_{\\text{DA},t}, P_{\\text{RT},t}", definition: "日前市场在 D−1 根据次日 24/96 时段申报与电网安全约束集中出清形成日前计划与日前价；实时市场在 D 日运行中按 5/15 分钟滚动纠偏超欠发与负荷波动并形成实时价。", target: "nodal-pricing" },
   { term: "发电侧分段报价阶梯", symbol: "Stepwise Merit-Order Bid Stack", mathSymbol: "b_1 \\le b_2 \\le \\dots \\le b_M", definition: "发电企业将可用容量拆成若干单调非递减的价格-容量阶梯申报；调度把全网报价段从低到高排序，切到刚好满足总需求的那一段即为决定市场出清价的边际机组。", target: "nodal-pricing" },
   { term: "火电最小技术出力与负电价", symbol: "Must-run floor & Negative price", mathSymbol: "P_{\\min}^{\\text{thermal}},\\; P_{\\text{clear}} < 0", definition: "煤电机组不停炉必须维持的最低出力（如 30%～40% 额定功率）。当午间或节假日总负荷极低、扣掉火电最小出力后新能源仍供过于求且报负价争抢消纳空间时，边际出清价就会跌成负数。", target: "nodal-pricing" },
   { term: "零售市场与四类零售套餐", symbol: "Retail market & packages", definition: "售电公司向二级工商业用户售电的市场。安徽 2027 零售指南设固定价格（占比 ≤30%）、市场均价+浮动（浮动 ≥1 元/MWh）、固定+浮动组合、绿电四类套餐，均须约定 24 时段含税价。", target: "settlement-bill" },
-  { term: "二级用户电能量封顶价（1.6% 上浮）", symbol: "Retail energy price cap", mathSymbol: "P_{\\text{cap}} = (0.8 P_{\\text{own}} + 0.2 P_{\\text{mkt}} + c_{\\text{op}})\\times 1.016", definition: "安徽 52 号文正式稿保护二级零售用户的上限机制：按该售电公司批发均价 80% + 全市场批发均价 20% + 市场运营费之和再上浮 1.6%（征求意见稿曾为 1.5%）封顶。", target: "settlement-bill" },
+  { term: "二级用户电能量封顶价（1.6% 上浮）", symbol: "Retail energy price cap", mathSymbol: "P_{cap}=0.8p+0.2m+f+0.016b", definition: "按用户分时电量加权本公司和市场对应价格 p、m，加允许费用单价 f 与规定基准 b 的 1.6%。", target: "settlement-bill" },
   { term: "一级用户与二级用户", symbol: "Direct vs Secondary user", definition: "一级用户直接注册进入批发市场报量结算、自担中长期与现货波动；二级用户不进批发池，通过与一家售电公司签零售套餐买电。", target: "market-roles" },
   { term: "电网代理购电（含 1.5 倍情形）", symbol: "Grid proxy procurement", definition: "暂未直接入市也未签售电公司的工商业用户由电网企业代理购电；已直接参与市场又无正当理由退回代理购电等情形，按规定执行 1.5 倍代理购电价格。", target: "settlement-bill" },
-  { term: "虚拟电厂", symbol: "Virtual Power Plant (VPP)", definition: "聚合分布式电源、可调工业负荷与储能参与系统调节和市场交易的经营主体。发改能源〔2025〕357 号要求购售电业务具备售电资质、现货聚合资源原则上位于同一出清节点（安徽按同一 220 kV 供区）。", target: "industrial-flex" },
+  { term: "虚拟电厂", symbol: "Virtual Power Plant (VPP)", definition: "聚合分布式电源、可调工业负荷与储能参与系统调节和市场交易的经营主体。发改能源〔2025〕357 号要求购售电业务具备售电资质、现货聚合资源原则上位于同一出清节点，跨节点须另核许可条件。", target: "industrial-flex" },
   { term: "功率与电量（量纲铁律）", symbol: "Power vs Energy", mathSymbol: "E\\,[\\text{MWh}] = P\\,[\\text{MW}] \\times \\Delta t\\,[\\text{h}]", definition: "功率 MW 是瞬时速率，电量 MWh 是时间积分（1 MWh = 1,000 kWh = 1,000 度电；100 元/MWh = 0.10 元/度 = 1 毛/度；50 元/MWh = 0.05 元/度 = 5 分/度）。15 分钟（0.25h）维持 2 MW 耗电 0.5 MWh。", target: "nodal-pricing" },
   { term: "96 点与 24 点曲线", symbol: "96-point vs 24-point", definition: "一天 24 小时按 15 分钟一格共 96 点（安徽发电侧上网计量粒度），按 1 小时一格共 24 点（安徽用户侧分时结算粒度）；现货实时出清常每 5 分钟算一次再聚合为 15 分钟/小时结算价。", target: "nodal-pricing" },
   { term: "净负荷与鸭子曲线", symbol: "Net load & Duck curve", mathSymbol: "D_{\\text{net},t} = D_{\\text{total},t} - P_{\\text{RE},t}", definition: "系统总负荷扣除风光等波动性新能源出力后，需要常规可控电源顶上的剩余负荷。高比例光伏使午间净负荷深陷如鸭腹（电价极低），日落时净负荷陡增如鸭颈（电价飙升）。", target: "nodal-pricing" },
@@ -533,7 +548,7 @@ export const primarySources: PrimarySourceGroup[] = [
       { label: "安徽省 2026 年 12 月电网代理购电与工商业电价表通告", url: "https://fzggw.ah.gov.cn/ywdt/tzgg/150750901.html" },
       { label: "省发改委价格处关于工商业分时电价浮动基数答复", url: "https://fzggw.ah.gov.cn/content/article/150677291" },
       { label: "皖发改价格〔2025〕302 号分时电价政策咨询答复", url: "https://fzggw.ah.gov.cn/content/article/150624691" },
-      { label: "皖发改价格〔2025〕302 号正式文件公开下载", url: "https://www.bozhou.gov.cn/download?siteId=1&id=940783" },
+      { label: "安徽代理购电电价表附注（302 号分时系数）", url: "https://www.ahgc.gov.cn/file_cz/2/202604/20260409e07d3b65b56c4421bd8fb8af250bb90e.pdf#page=1" },
       { label: "安徽电力现货市场结算实施细则公开 PDF（2025 版参考）", url: "https://www.ahtlyaq.gov.cn/openness/file_tl/3/202504/20250411eb645aec5d8a40d79aaa500fee6e9113.pdf" },
     ],
     focus: "逐分验算 110 kV 代理购电价 0.40582、系统运行费 0.0854 九项明细、浮动基数 0.48672、12 月午间低谷（12:00–14:00）以及位置差值调整与解耦结算。",
@@ -564,7 +579,7 @@ export const primarySources: PrimarySourceGroup[] = [
     purpose: "精读概率情景、CVaR、SPO、漂移适配与水泥柔性排产文献",
     items: [
       { label: "储能套利下的概率电价预测经济价值评估（arXiv:2604.19580）", url: "https://arxiv.org/abs/2604.19580" },
-      { label: "Smart Predict, then Optimize (SPO) 原论文全文（arXiv:1402.5481）", url: "https://arxiv.org/abs/1402.5481" },
+      { label: "Smart Predict, then Optimize (SPO) 原论文全文（arXiv:1710.08005）", url: "https://arxiv.org/abs/1710.08005" },
       { label: "Detect-then-Adapt 分布漂移受控适配（arXiv:2403.14949）", url: "https://arxiv.org/abs/2403.14949" },
       { label: "水泥生产工业负荷柔性研究（Energy Reports 2026）", url: "https://doi.org/10.1016/j.egyr.2026.109402" },
       { label: "水泥粉磨与料仓排程 MILP 研究（Computers & OR 2026）", url: "https://doi.org/10.1016/j.cor.2026.107663" },
@@ -575,8 +590,8 @@ export const primarySources: PrimarySourceGroup[] = [
     purpose: "下载公开现货电价观测表与对照开源课表",
     items: [
       { label: "NYISO 官方公开市场数据总入口", url: "https://mis.nyiso.com/public/menu.htm" },
-      { label: "NYISO P-2A 日前分区 LBMP（2026-12-15 观测表）", url: "https://mis.nyiso.com/public/htm/damlbmp/20261215damlbmp_zone.htm" },
-      { label: "NYISO P-4A 实时分区 LBMP（2026-12-15 观测表）", url: "https://mis.nyiso.com/public/htm/rtlbmp/20261215rtlbmp_zone.htm" },
+      { label: "NYISO P-2A 日前分区 LBMP（2026-12 月度存档，取 15 日）", url: "https://mis.nyiso.com/public/csv/damlbmp/20261201damlbmp_zone_csv.zip" },
+      { label: "NYISO P-4A 实时分区 LBMP（2026-12 月度存档，取 15 日）", url: "https://mis.nyiso.com/public/csv/rtlbmp/20261201rtlbmp_zone_csv.zip" },
       { label: "ISO New England 公开负荷与节点电价报表", url: "https://www.iso-ne.com/isoexpress/web/reports/load-and-demand/-/tree/zone-info" },
       { label: "Power Trading Atlas（公开可见课表目录）", url: "https://github.com/bahayonghang/learning-docs-web/tree/main/src/power-trading" },
     ],

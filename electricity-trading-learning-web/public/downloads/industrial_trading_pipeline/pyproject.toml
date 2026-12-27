@@ -5,14 +5,15 @@ description = "End-to-end as-of forecasting, joint scenario generation, and SciP
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "numpy>=1.26",
-    "scipy>=1.13",
+    "numpy==2.4.6",
+    "scipy==1.17.1",
 ]
 
 [project.optional-dependencies]
+study=["scikit-learn==1.9.1","lightgbm==4.7.0","pandas==3.1.2","duckdb>=1.2"]
 tsfm = [
-    "chronos-forecasting>=2.0",
-    "torch>=2.2",
+    "chronos-forecasting==3.0.0",
+    "torch==2.16.0",
 ]
 
 [tool.ruff]

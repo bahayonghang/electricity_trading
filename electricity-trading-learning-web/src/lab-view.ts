@@ -204,7 +204,7 @@ const labs: Record<string, LabMeta> = {
     category: "market",
     chapter: "mid-long-term",
     question: "签了年度长协和月度补仓合同后，怎么把一笔总电量拆成每天 24 个小时的持仓 H_t？为什么不能把中长期签得太少（<50% / <80%）或太多（>120%）？",
-    scope: "教学模拟 · 对齐《皖能源电力〔2026〕52 号》年度签约 ≥50%（差额按 0.05 元/kWh 增补保函）及全年净合同电量 80%～120% 免考核区间（超界按燃煤基准价 0.3844×30% = 0.11532 元/kWh 回收）。",
+    scope: "售电公司教学算例 · 假定每天相同，年度签约不足按差额模拟增补。机制电量在本实验假设从分母扣减，用于敏感性分析。实际全年处理须查当期结算口径。",
     source: "第 03 章（中长期交易品种、24 时段分解曲线与区间考核红线）",
     article: "01-anhui-rules",
     fields: [
@@ -212,13 +212,13 @@ const labs: Record<string, LabMeta> = {
       { id: "annualDailyMwh", label: "年度长协日折算电量", unit: "MWh/日", help: "规则要求不低于上年实际用电量的 50%（本默认基数下至少 120 MWh/日）", value: 132, min: 0, max: 400, step: 6 },
       { id: "monthlyDailyMwh", label: "月度与月内净补仓电量", unit: "MWh/日", help: "通过月度竞价或月内滚动撮合增减的净电量（可填负数代表转让卖出）", value: 84, min: -100, max: 300, step: 6 },
       { id: "actualDailyMwh", label: "当期日均实际用电量", unit: "MWh/日", help: "用来核算全年净合同电量占比是否落在 80%～120% 安全带", value: 240, min: 100, max: 500, step: 10 },
-      { id: "mechSharePct", label: "扣减新能源机制电量比例", unit: "%", help: "52 号文规定 80%～120% 基数需扣减机制电量比例（方案预计约 20%，设 0 为不扣减粗算）", value: 0, min: 0, max: 40, step: 5 },
-      { id: "profile", label: "24 时段曲线分解形状", help: "不同分解曲线决定每个小时锁定的 H_t，直接改变午间与晚高峰现货敞口", value: 1, min: 0, max: 2, step: 1, integer: true, choices: [[0, "平段均匀线（24 小时各占 1/24）"], [1, "安徽工商业峰平谷比例曲线"], [2, "午间光伏消纳凹陷曲线（11–15 时少锁长协）"]] },
+      { id: "mechSharePct", label: "机制比例（假设扣分母）", unit: "%", help: "假设用电量中有此比例从分母扣减。20% 为方案暂估值", value: 0, min: 0, max: 40, step: 5 },
+      { id: "profile", label: "24 时段曲线分解形状", help: "不同分解曲线决定每个小时锁定的 H_t，直接改变午间与晚高峰现货敞口", value: 1, min: 0, max: 2, step: 1, integer: true, choices: [[0, "平段均匀线（24 小时各占 1/24）"], [1, "安徽冬季时段 · 自定权重"], [2, "午间光伏消纳凹陷曲线（11–15 时少锁长协）"]] },
     ],
     presets: [
-      { label: "合规稳健底仓（年度 55% + 净仓 90%）", values: { prevYearDailyMwh: 240, annualDailyMwh: 132, monthlyDailyMwh: 84, actualDailyMwh: 240, mechSharePct: 0, profile: 1 } },
-      { label: "年度未达 50% 红线（触发保函增补）", values: { prevYearDailyMwh: 240, annualDailyMwh: 96, monthlyDailyMwh: 108, actualDailyMwh: 240, mechSharePct: 0, profile: 0 } },
-      { label: "扣 20% 机制电量后超 120% 上限（触发考核）", values: { prevYearDailyMwh: 240, annualDailyMwh: 144, monthlyDailyMwh: 108, actualDailyMwh: 240, mechSharePct: 20, profile: 2 } },
+      { label: "签约示例（年度 55% + 净仓 90%）", values: { prevYearDailyMwh: 240, annualDailyMwh: 132, monthlyDailyMwh: 84, actualDailyMwh: 240, mechSharePct: 0, profile: 1 } },
+      { label: "年度未达 50%（售电公司增补示例）", values: { prevYearDailyMwh: 240, annualDailyMwh: 96, monthlyDailyMwh: 108, actualDailyMwh: 240, mechSharePct: 0, profile: 0 } },
+      { label: "扣 20% 机制电量后超 120% 上限（假设）", values: { prevYearDailyMwh: 240, annualDailyMwh: 144, monthlyDailyMwh: 108, actualDailyMwh: 240, mechSharePct: 20, profile: 2 } },
     ],
     calculate(v) {
       const profileKey: CurveProfileKind = (["flat", "tou", "solar-dip"] as const)[v.profile] ?? "tou";
@@ -232,7 +232,7 @@ const labs: Record<string, LabMeta> = {
       });
       const sampleHours = [3, 9, 12, 18, 21].map((idx) => decomp.hourly[idx]);
       const html =
-        `<div class="pt-metrics">${metric("年度长协占上年比例", `${(decomp.annualShareOfPrev * 100).toFixed(1)}%`, decomp.passesAnnual50 ? "is-positive" : "is-negative")}${metric("净合同占考核基数比例", `${(decomp.netContractRatio * 100).toFixed(1)}%`, decomp.passesBand80to120 ? "is-positive" : "is-negative")}${metric("超界/保函风险提示", !decomp.passesBand80to120 ? `日罚 ${fmt(decomp.bandPenaltyYuanDaily, 0)} 元` : !decomp.passesAnnual50 ? `补保函 ${fmt(decomp.extraGuaranteeYuanYearly / 10000, 1)} 万元/年` : "双项合规 · 0 罚金", decomp.passesAnnual50 && decomp.passesBand80to120 ? "is-positive" : "is-negative")}</div>` +
+        `<div class="pt-metrics">${metric("年度长协占上年比例", `${(decomp.annualShareOfPrev * 100).toFixed(1)}%`, decomp.passesAnnual50 ? "is-positive" : "is-negative")}${metric("净合同占考核基数比例", `${(decomp.netContractRatio * 100).toFixed(1)}%`, decomp.passesBand80to120 ? "is-positive" : "is-negative")}${metric("超界/保函风险提示", !decomp.passesBand80to120 ? `模拟折日 ${fmt(decomp.bandPenaltyYuanDaily, 0)} 元` : !decomp.passesAnnual50 ? `补保函 ${fmt(decomp.extraGuaranteeYuanYearly / 10000, 1)} 万元/年` : "样例在带内", decomp.passesAnnual50 && decomp.passesBand80to120 ? "is-positive" : "is-negative")}</div>` +
         equation(
           "H_t = (Q_{\\text{annual}} + Q_{\\text{monthly}}) \\cdot w_t, \\quad \\sum_{t=1}^{24} w_t = 1, \\quad \\text{现货敞口}_t = Q_{A,t} - H_t",
           `当日总中长期持仓 ${fmt(decomp.totalContractMwh, 1)} MWh（年度 ${fmt(v.annualDailyMwh, 1)} + 月度/月内 ${fmt(v.monthlyDailyMwh, 1)}），扣机制电量后市场化基数 ${fmt(decomp.marketBaseMwh, 1)} MWh。`,
@@ -249,7 +249,7 @@ const labs: Record<string, LabMeta> = {
           "24 时段曲线分解抽样核对表（第 04 章三段式公式中的 H 就是这里的 H_t！）",
         ) +
         note(
-          `这两道红线一定要分清：① 50% 是“年度合同签约底线”（按上年用电 ${fmt(v.prevYearDailyMwh, 0)} MWh/日算，差额 ${fmt(decomp.annualDeficitMwh, 1)} MWh/日需在 1 个月内按 0.05 元/kWh = 50 元/MWh 增补履约保障，它是信用担保而非直接罚款）；② 80%～120% 是“全年净中长期合同电量考核带”（扣减机制电量比例后基数为 ${fmt(decomp.marketBaseMwh, 1)} MWh/日，越界部分按 0.3844×30% = 0.11532 元/kWh = 115.32 元/MWh 直接计收偏差回收费）。另外，选择“午间光伏凹陷曲线”能在 12:00 少锁高价长协、留出敞口去买便宜现货午谷电！`,
+          `本例按 365 个相同日折算。售电公司年度签约缺口 ${fmt(decomp.annualDeficitMwh, 1)} MWh/日。若将机制量计入分子，净交易比例将为 ${fmt(100 * decomp.totalContractMwh / v.actualDailyMwh + v.mechSharePct, 2)}%。两口径只作比较，不据此判定全年合规。`,
           !decomp.passesAnnual50 || !decomp.passesBand80to120,
         );
       return { html, snapshot: { evidence: "教学模拟+规则映射", decomp } };
@@ -294,14 +294,14 @@ const labs: Record<string, LabMeta> = {
       const modeNote =
         v.mode === 3
           ? `这两行取自 NYISO 同一节点（CAPITL 区域 PTID 61757）在 2026-12-15 的真实日前与实时电价。09:00 EST 实时价（38.56）比日前（36.95）贵 1.61 美元，少报 1 MWh 就要在实时市场高价补买，多花 1.61 美元（408.06 对 406.45）；18:00 EST 实时价（42.54）比日前（47.18）便宜 4.64 美元，同样少报 1 MWh 反而少花 4.64 美元（514.34 对 518.98）。`
-          : `当前方案四时段 MAE 为 ${fmt(summary.mae, 2)} MWh，总费用 ${fmt(summary.totalCost, 2)} 元；事后完美锚点（完全按实际用电报日前）为 ${fmt(summary.totalOracle, 0)} 元（相差 ${fmt(summary.totalCost - summary.totalOracle, 0)} 元）。对比模型 A（MAE=0.25，13,660 元）与策略 B（MAE=0.50，13,330 元）：模型 A 唯一的 1 MWh 低报偏偏撞上 18:00 实时比日前暴涨 300 元的尖峰，多花 300 元；策略 B 守住了 18:00，在 12:00 少报省 70 元、21:00 少报亏 40 元，结果比模型 A 省下整整 330 元！若按 ${fmt(v.retailPrice, 0)} 元/MWh 简化卖电，当前电能量进销差为 ${fmt(summary.simpleRetailMargin, 0)} 元。`;
+          : `当前方案四时段申报偏差 MAE 为 ${fmt(summary.mae, 2)} MWh，总费用 ${fmt(summary.totalCost, 2)} 元；事后实绩报量基准（完全按实际用电报日前）为 ${fmt(summary.totalOracle, 0)} 元（相差 ${fmt(summary.totalCost - summary.totalOracle, 0)} 元）。对比模型 A（MAE=0.25，13,660 元）与策略 B（MAE=0.50，13,330 元）：模型 A 唯一的 1 MWh 低报偏偏撞上 18:00 实时比日前暴涨 300 元的尖峰，多花 300 元；策略 B 守住了 18:00，在 12:00 少报省 70 元、21:00 少报亏 40 元，结果比模型 A 省下整整 330 元！若按 ${fmt(v.retailPrice, 0)} 元/MWh 简化卖电，当前电能量进销差为 ${fmt(summary.simpleRetailMargin, 0)} 元。`;
       const html =
         `<div class="pt-metrics">${metric(`四时段总电费（${currency}）`, `${fmt(summary.totalCost, 2)}`)}${metric(`加权度电成本（${currency}/MWh）`, `${fmt(summary.unitCost, 2)}`)}${metric("预测平均绝对误差 MAE", `${fmt(summary.mae, 2)} MWh`, summary.totalDeviation <= 0 ? "is-positive" : "is-negative")}</div>` +
         equation(
           "C_t = H_t K_t + (Q_{\\text{DA},t} - H_t) P_{\\text{DA},t} + (Q_{A,t} - Q_{\\text{DA},t}) P_{\\text{RT},t}",
           v.mode === 3
             ? `本模式未设中长期合同（H = 0），总费用 ${fmt(summary.totalCost, 2)} 美元；相对全按日前购买的差额合计 ${fmt(summary.totalDeviation, 2)} 美元。`
-            : `合同款合计 ${fmt(summary.totalContract, 0)} + 日前差量款合计 ${fmt(summary.totalDa, 0)} + 实时差量款合计 ${fmt(summary.totalRt, 0)} = ${fmt(summary.totalCost, 0)} 元（事后完美锚点 ${fmt(summary.totalOracle, 0)} 元）。`,
+            : `合同款合计 ${fmt(summary.totalContract, 0)} + 日前差量款合计 ${fmt(summary.totalDa, 0)} + 实时差量款合计 ${fmt(summary.totalRt, 0)} = ${fmt(summary.totalCost, 0)} 元（事后实绩报量基准 ${fmt(summary.totalOracle, 0)} 元）。`,
         ) +
         table(
           ["时段", "合同 H", "合同价 K", "日前申报 Q_DA", "日前价 P_DA", "实际用电 Q_A", "实时价 P_RT", "合同款", "日前差量款", "实时差量款", "本时合计"],
@@ -327,7 +327,7 @@ const labs: Record<string, LabMeta> = {
     article: "04-asof-join",
     fields: [
       { id: "cutoffMin", label: "申报决策截止时刻 decision_at", unit: "从 00:00 起的分钟数", help: "570 代表 09:30，580 代表 09:40", value: 570, min: 420, max: 615, step: 5, integer: true },
-      { id: "v2AvailMin", label: "预报 v2 系统入库时刻 available_at", unit: "从 00:00 起的分钟数", help: "575 代表 09:35 入库；改成 569 表示提前到 09:29 入库", value: 575, min: 555, max: 600, step: 1, integer: true },
+      { id: "v2AvailMin", label: "预报 v2 系统入库时刻 available_at", unit: "从 00:00 起的分钟数", help: "575 代表 09:35 入库；改成 569 表示提前到 09:29 入库", value: 575, min: 565, max: 600, step: 1, integer: true },
       { id: "v2Value", label: "预报 v2 的气温数值", unit: "℃", help: "试着改成 99：只要截止时刻早于入库时刻，选中的气温就必须纹丝不动", value: 36, min: -10, max: 120, step: 1 },
     ],
     presets: [
@@ -392,7 +392,7 @@ const labs: Record<string, LabMeta> = {
         ? `实际值比预测高 ${fmt(v.y - v.q, 1)} MWh（报低了），乘系数 τ = ${fmt(v.tau, 2)}`
         : `实际值比预测低 ${fmt(v.q - v.y, 1)} MWh（报高了），乘系数 (1 − τ) = ${fmt(1 - v.tau, 2)}`;
       const html =
-        `<div class="pt-metrics">${metric("本次 Pinball 损失 L_τ", fmt(loss, 3))}${metric("18:00 事后完美后悔值 E[g·d]", `${fmt(cov.jointExpected, 1)} 元`)}${metric("假设独立漏算的协方差", `+${fmt(cov.covContribution, 3)} 元`, "is-negative")}</div>` +
+        `<div class="pt-metrics">${metric("本次 Pinball 损失 L_τ", fmt(loss, 3))}${metric("18:00 相对实绩报量差额 E[g·d]", `${fmt(cov.jointExpected, 1)} 元`)}${metric("假设独立漏算的协方差", `+${fmt(cov.covContribution, 3)} 元`, "is-negative")}</div>` +
         equation(
           "L_{\\tau}(y, q_{\\tau}) = \\max\\big(\\tau(y - q_{\\tau}),\\, (\\tau - 1)(y - q_{\\tau})\\big)",
           `误差 y − q_τ = ${fmt(v.y, 1)} − ${fmt(v.q, 1)} = ${fmt(v.y - v.q, 1)} MWh，${sideText}，得 L_τ = ${fmt(loss, 3)}。`,
@@ -406,7 +406,7 @@ const labs: Record<string, LabMeta> = {
           ],
           "单小时边际分位数完全相同，但跨时段耦合结构直接决定 1 小时储能的抗风险效果",
         ) +
-        note(`18:00 协方差双恒等式严密对账（固定日前申报 Q_DA = 10 MWh）：① 按固定日前基准拆：固定项 3,600 元 + 实时差量期望 (−10 元) = 3,590 元；② 按事后完美锚点拆：完美锚点期望 ${fmt(cov.oracleExpectedBase, 0)} 元 + 事后后悔值 E[(y−10)(P_RT−400)] = 3,420 + ${fmt(cov.jointExpected, 0)} = 3,590 元！若错误假设负荷偏差与实时价差相互独立，后悔值会被算成 (−0.45)×(−32.5) = ${fmt(cov.independentExpected, 3)} 元，刚好漏掉了协方差项 Cov = +${fmt(cov.covContribution, 3)} 元。`);
+        note(`18:00 协方差双恒等式严密对账（固定日前申报 Q_DA = 10 MWh）：① 按固定日前基准拆：固定项 3,600 元 + 实时差量期望 (−10 元) = 3,590 元；② 按事后实绩报量基准拆：实绩报量基准期望 ${fmt(cov.oracleExpectedBase, 0)} 元 + 相对实绩报量差额 E[(y−10)(P_RT−400)] = 3,420 + ${fmt(cov.jointExpected, 0)} = 3,590 元！若错误假设负荷偏差与实时价差相互独立，后悔值会被算成 (−0.45)×(−32.5) = ${fmt(cov.independentExpected, 3)} 元，刚好漏掉了协方差项 Cov = +${fmt(cov.covContribution, 3)} 元。`);
       return { html, snapshot: { evidence: "教学模拟", loss, g, j, cov } };
     },
   },
@@ -421,17 +421,17 @@ const labs: Record<string, LabMeta> = {
     source: "第 08 章（CVaR 线性化、α=0.80 双切换点与日前偏差超额收益回收护栏）· 配套练习 8",
     article: "07-cvar-sp",
     fields: [
-      { id: "lambda", label: "风险厌恶权重 λ", help: "λ=0 只看平均电费；α=0.95 时越过 0.0542 直接从 9 切 11；α=0.80 时在 λ=0.105 处 10 MWh 单独夺冠", value: 0.1, min: 0, max: 0.16, step: 0.005 },
+      { id: "lambda", label: "风险厌恶权重 λ", help: "λ=0 只看平均电费；α=0.95 时越过 0.0542 直接从 9 切 11；α=0.80 时在 λ=0.105 处 整数候选中 10 MWh 最优", value: 0.1, min: 0, max: 0.16, step: 0.005 },
       { id: "alpha", label: "尾部置信水平 α", help: "0.95 聚焦最坏 5% 尾部；改成 0.80 观察三点变为严格凸折线、出现双切换点", value: 0.95, min: 0.5, max: 0.98, step: 0.05 },
       { id: "wCalm", label: "温和情景概率 (9 MWh, 200 元)", help: "直接拖动不会报错，系统若检测到总和≠1 会自动按比例归一化并提示", value: 0.55, min: 0, max: 1, step: 0.05 },
       { id: "wNorm", label: "平常情景概率 (10 MWh, 450 元)", help: "平常工况发生权重", value: 0.35, min: 0, max: 1, step: 0.05 },
       { id: "wPeak", label: "高温尖峰概率 (11 MWh, 1000 元)", help: "改成 0.20 并点“一键归一化概率”可验证高温风险翻倍时的切换点前移", value: 0.1, min: 0, max: 1, step: 0.05 },
-      { id: "enableClawback", label: "启用日前超额偏差收益回收（±15% 容忍带）", help: "开启后同时加入极端虚报 Q=7 与 Q=13 对比：超出 ±15% 容忍带的套利盈余予以回收，亏损不补", value: 0, min: 0, max: 1, step: 1, integer: true, toggle: true },
+      { id: "enableClawback", label: "启用教学逐时回收（±15% 容忍带）", help: "开启后同时加入极端虚报 Q=7 与 Q=13 对比：超出 ±15% 容忍带的套利盈余予以回收，亏损不补", value: 0, min: 0, max: 1, step: 1, integer: true, toggle: true },
     ],
     presets: [
       { label: "α=0.95 · λ=0.10（选 11 MWh）", values: { lambda: 0.1, alpha: 0.95, wCalm: 0.55, wNorm: 0.35, wPeak: 0.1, enableClawback: 0 } },
       { label: "练习 8(a)：α=0.95 · λ=0.05（选 9 MWh）", values: { lambda: 0.05, alpha: 0.95, wCalm: 0.55, wNorm: 0.35, wPeak: 0.1, enableClawback: 0 } },
-      { label: "α=0.80 · λ=0.105 双切换点（10 MWh 夺冠！）", values: { lambda: 0.105, alpha: 0.8, wCalm: 0.55, wNorm: 0.35, wPeak: 0.1, enableClawback: 0 } },
+      { label: "α=0.80 · λ=0.105 双切换点（整数候选选 10 MWh）", values: { lambda: 0.105, alpha: 0.8, wCalm: 0.55, wNorm: 0.35, wPeak: 0.1, enableClawback: 0 } },
     ],
     calculate(v) {
       const candidateQs = v.enableClawback ? [7, 9, 10, 11, 13] : [9, 10, 11];
@@ -489,7 +489,7 @@ const labs: Record<string, LabMeta> = {
         note(
           v.enableClawback
             ? "看 Q=7 MWh（故意大幅少报赌实时低价）和 Q=13 MWh（故意大幅多报赌实时高价）：在没有回收护栏时，Q=7 在温和情景能靠少报套利把成本压到 2,800 元；开启 ±15% 超额偏差收益回收后，温和情景超出容忍带的 130 元套利被回收（成本升至 2,930 元），而高温情景的 6,400 元巨亏一分钱不补！这就是安徽“报量不报价 + 超额偏差收益回收”迫使申报收敛回真实负荷预测附近的制度机理。"
-            : "重点对比 α=0.95 与 α=0.80：当 α=0.95 时，三个方案的 (CVaR, E[C]) 恰巧共线，三条直线交于同一点 (λ*=0.0542, 3839.17 元)，10 MWh 不会单独夺冠；但切到 α=0.80 时，CVaR 变为 (4425, 4100, 3800)，形成严格凸折线，出现 λ₁*=0.1000（9→10）与 λ₂*≈0.1083（10→11）双切换点——在 λ=0.105 时 10 MWh 严格最优！",
+            : "重点对比 α=0.95 与 α=0.80：当 α=0.95 时，三个方案的 (CVaR, E[C]) 恰巧共线，三条直线交于同一点 (λ*=0.0542, 3839.17 元)，10 MWh 不会单独夺冠；但切到 α=0.80 时，CVaR 变为 (4425, 4100, 3800)，形成严格凸折线，出现 λ₁*=0.1000（9→10）与 λ₂*≈0.1083（10→11）双切换点——在 λ=0.105 时 三个整数中 10 MWh 最优！",
         );
       return { html, snapshot: { evidence: "教学模拟", risk } };
     },

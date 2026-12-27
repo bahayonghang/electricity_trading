@@ -78,7 +78,7 @@ export function markdown(raw: string): string {
     ADD_ATTR: [
       "data-formula",
       "data-embed-figure",
-      "data-embed-lab",
+      "data-embed-lab","data-practice",
       "target",
       "rel",
       "open",
